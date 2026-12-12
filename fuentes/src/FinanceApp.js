@@ -34,6 +34,7 @@ class FinanceApp extends FinanceCore {
     this.events = new AbortController();
     this.access = new Access(this);
     this.startPlus();
+    this.work = new FinanceWorkspace(this);
     const hasFSAPI = window.isSecureContext && 'showOpenFilePicker' in window;
     document.getElementById('settings-fs-status').innerText = hasFSAPI
       ? 'Lectura y escritura de archivos compatibles'
@@ -93,7 +94,11 @@ class FinanceApp extends FinanceCore {
   }
   applyTheme() {
     const savedTheme = safeStorageGet('apple_vault_theme');
-    if (savedTheme !== 'dark') document.documentElement.classList.remove('dark');
+    if (
+      savedTheme !== 'dark' &&
+      !(savedTheme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+    )
+      document.documentElement.classList.remove('dark');
     else document.documentElement.classList.add('dark');
     const button = document.getElementById('theme-toggle-btn');
     if (button) {
@@ -718,6 +723,7 @@ class FinanceApp extends FinanceCore {
 
   renderAll() {
     this.setupPlus();
+    this.work.refresh();
     if (this.paintPlus()) return;
     if (this.activeTab === 'dashboard') this.renderDashboard();
     else if (this.activeTab === 'transactions') this.renderTransactionsTable();
@@ -1249,7 +1255,7 @@ class FinanceApp extends FinanceCore {
 
     // Populate category dropdown filter if empty
     const catSelect = document.getElementById('tx-filter-category');
-    if (catSelect.options.length <= 1) {
+    {
       catSelect.innerHTML = '<option value="all">Todas las Categorías</option>';
       [...this.db.categories]
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
@@ -1258,6 +1264,7 @@ class FinanceApp extends FinanceCore {
         });
     }
 
+    if ([...catSelect.options].some((o) => o.value === catFilter)) catSelect.value = catFilter;
     let txs = this.getAllTransactions().filter(
       (t) => !accountFilter.value || this.accountId(t) === accountFilter.value,
     );
@@ -1290,8 +1297,7 @@ class FinanceApp extends FinanceCore {
       txs = txs.filter((t) => t.category === catFilter);
     }
 
-    // Fecha descendente y, para movimientos del mismo día, el último registrado arriba.
-    txs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).reverse();
+    txs = this.work.filter(txs);
 
     const tbody = document.getElementById('transactions-full-tbody');
     const emptyState = document.getElementById('tx-empty-state');
@@ -1303,6 +1309,7 @@ class FinanceApp extends FinanceCore {
       typeFilter,
       catFilter,
       accountFilter.value,
+      this.work.criteria(),
     ]);
     if (this.lastFilters !== signature) {
       this.txPage = 0;
@@ -1323,6 +1330,7 @@ class FinanceApp extends FinanceCore {
           (page + 1 < pages ? btn('Siguiente', 'txGo(' + (page + 1) + ')') : '')
         : '';
     txs = txs.slice(page * 100, page * 100 + 100);
+    this.work.page(txs);
     if (txs.length === 0) {
       emptyState.classList.remove('hidden');
       return;
@@ -1390,6 +1398,7 @@ class FinanceApp extends FinanceCore {
                             }
                         </td>
                     `;
+      this.work.row(tr, tx);
       tbody.appendChild(tr);
     });
   }
@@ -1488,6 +1497,7 @@ class FinanceApp extends FinanceCore {
                     </div>
                 `;
 
+    this.work.extras(source, isEdit);
     const typeSelect = document.getElementById('tx-type');
     const categorySelect = document.getElementById('tx-category');
     typeSelect.addEventListener('change', () => {
@@ -1553,6 +1563,7 @@ class FinanceApp extends FinanceCore {
       return;
     }
     const id = existingId || `tx_${crypto.randomUUID()}`;
+    if (!this.work.saveExtras(id, existingId, { date, type, amount, concept, category })) return;
     this.db.plus.map[id] = document.getElementById('tx-account').value;
     this.db.plus.pending[id] = document.getElementById('tx-pending').checked;
     const transaction = {
@@ -1609,7 +1620,7 @@ class FinanceApp extends FinanceCore {
       return `"${text.replace(/"/g, '""')}"`;
     };
     let csv = 'ID,Fecha,Concepto,Importe,Tipo,Categoría,Notas,Cuenta,Estado,Recurrencia\n';
-    this.getAllTransactions().forEach((t) => {
+    (this.work.results || this.getAllTransactions()).forEach((t) => {
       const cat = this.db.categories.find((c) => c.id === t.category);
       csv +=
         [
@@ -3402,6 +3413,7 @@ class FinanceApp extends FinanceCore {
     if (!row || row.id === '__uncategorized') return;
     if ($('tx-by-account')) $('tx-by-account').value = '';
     this.switchTab('transactions');
+    this.work.fill(['', 'all', '', 'all', 'all']);
     const search = document.getElementById('tx-search-input');
     const period = document.getElementById('tx-filter-period');
     const type = document.getElementById('tx-filter-type');
@@ -4770,6 +4782,10 @@ Object.assign(FinanceApp.prototype, {
 
     this.charts.netWorth?.destroy();
     delete this.charts.netWorth;
+    for (const id of ['mainbalance', 'mainexpense']) {
+      this.charts[id]?.destroy();
+      delete this.charts[id];
+    }
     this.charts.overview?.destroy();
     delete this.charts.overview;
     this.charts.report?.destroy();
@@ -4779,6 +4795,7 @@ Object.assign(FinanceApp.prototype, {
       return false;
     }
     root.innerHTML = fn.call(this);
+    if (k === 'home') this.work.layout(root);
     if ($('net-worth')) {
       const past = Object.keys(this.p.history).sort();
       const keys = this.interval(0, 'worth', past[0]).filter((k) => k <= month());
@@ -4794,16 +4811,26 @@ Object.assign(FinanceApp.prototype, {
       const rows = this.plotRows,
         report = k === 'averages';
       const val = (key) => rows.map((r) => (r.has || r.used ? r[key] / 100 : null));
+      const main = report ? 'report' : this.work.get('primary', 'flows');
+      const spec = Trends.flows(
+        rows.map((r) => r.k),
+        val('i'),
+        val('e'),
+        report || main === 'balance',
+        rows.map((r) => r.used && (r.k < month() || (report && this.partial))),
+      );
+      if (main === 'balance' || main === 'expense') {
+        const i = main === 'balance' ? 2 : 1;
+        spec.series = [[...spec.series[i], i]];
+        spec.previous = (k) => {
+          const t = this.ledgerEngine.index().totals.get(k);
+          return t ? (i === 2 ? t.i - t.e : t.e) / 100 : 0;
+        };
+      }
       Trends.mount(
-        report ? 'report' : 'overview',
+        report ? 'report' : main === 'flows' ? 'overview' : 'main' + main,
         $('trend-main'),
-        Trends.flows(
-          rows.map((r) => r.k),
-          val('i'),
-          val('e'),
-          report,
-          rows.map((r) => r.used && (r.k < month() || (report && this.partial))),
-        ),
+        spec,
       );
     }
     return true;
@@ -4860,7 +4887,11 @@ Object.assign(FinanceApp.prototype, {
       ) +
       '<div class="duo">' +
       box(
-        'Ingresos y gastos',
+        this.work.get('primary') === 'balance'
+          ? 'Balance mensual'
+          : this.work.get('primary') === 'expense'
+            ? 'Gastos mensuales'
+            : 'Ingresos y gastos',
         this.chart(this.months(7, true)) +
           row(
             'Gasto medio · ' + h.length + ' meses completos',
@@ -5555,6 +5586,7 @@ Object.assign(FinanceApp.prototype, {
       this.p.trash.splice(i, 1);
       delete this.p.pending[id];
       delete this.p.map[id];
+      for (const k of ['tags', 'checked', 'receipts']) delete this.p[k][id];
       this.beginJournal();
       this.commit();
     }

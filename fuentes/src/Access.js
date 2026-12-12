@@ -290,11 +290,15 @@ class Access {
   }
   prefControls() {
     return (
-      '<div class="prefs-row"><label for="pref-theme">Apariencia</label><select id="pref-theme" onchange="app.toggleTheme()"><option ' +
-      (!document.documentElement.classList.contains('dark') ? 'selected' : '') +
-      '>Clara</option><option ' +
-      (document.documentElement.classList.contains('dark') ? 'selected' : '') +
-      '>Oscura</option></select></div>' +
+      '<div class="prefs-row"><label for="pref-theme">Apariencia</label><select id="pref-theme" onchange="app.work.theme(this.value)">' +
+      [
+        ['light', 'Clara'],
+        ['dark', 'Oscura'],
+        ['system', 'Sistema'],
+      ]
+        .map(([v, n]) => opt(v, n, safeStorageGet('apple_vault_theme') || 'light'))
+        .join('') +
+      '</select></div>' +
       (this.native
         ? '<label class="tick"><input type="checkbox" ' +
           (RecentVaults.enabled() ? 'checked' : '') +
@@ -516,7 +520,7 @@ class Access {
             ? 'Archivo vinculado · guardado automático'
             : 'Copia local · guarda un archivo para trasladarla',
         );
-      a.switchTab(resume ? x.tab : 'home');
+      a.switchTab(resume ? x.tab : a.work.start());
       this.source = null;
       this.items = [];
       $('entry').replaceChildren();

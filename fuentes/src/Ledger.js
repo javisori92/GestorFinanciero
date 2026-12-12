@@ -3,7 +3,19 @@ class Ledger {
     if (!p || typeof p !== 'object' || (p.version && p.version !== 2))
       throw Error('Versión incompatible');
     let data = { version: 2, id: safeId(p.id) ? p.id : uid(), auto: p.auto !== false };
-    for (let k of ['map', 'pending', 'paid', 'review', 'history', 'debt'])
+    for (let k of [
+      'rules',
+      'tags',
+      'checked',
+      'receipts',
+      'favorites',
+      'map',
+      'pending',
+      'paid',
+      'review',
+      'history',
+      'debt',
+    ])
       data[k] = Object.fromEntries(
         Object.entries(p[k] || {}).filter(
           ([a, b]) => safeId(a) && ['string', 'number', 'boolean'].includes(typeof b),
@@ -49,6 +61,11 @@ class Ledger {
       )
     )
       throw Error('Datos de planificación no válidos');
+    for (const k of ['rules', 'tags', 'receipts', 'favorites'])
+      if (Object.values(data[k]).some((v) => typeof v !== 'string'))
+        throw Error('Datos complementarios incorrectos.');
+    if (Object.values(data.checked).some((v) => typeof v !== 'boolean'))
+      throw Error('Conciliación incorrecta.');
     return data;
   }
 }

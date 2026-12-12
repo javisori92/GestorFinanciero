@@ -10,6 +10,11 @@ const collections = {
   trash: 'Papelera',
 };
 const properties = {
+  rules: 'Regla',
+  tags: 'Etiquetas',
+  checked: 'Conciliación',
+  receipts: 'Justificante',
+  favorites: 'Filtro guardado',
   map: 'Cuenta asignada',
   pending: 'Confirmación',
   paid: 'Cuota',
@@ -32,7 +37,7 @@ class Journal {
       for (const x of owner(db, k)[k]) out.set(k + ':' + x.id, { json: JSON.stringify(x), index: i++ });
     }
     for (const k of Object.keys(properties))
-      for (const [id, x] of Object.entries(db.plus[k]))
+      for (const [id, x] of Object.entries(db.plus[k] || {}))
         out.set(k + ':' + id, { json: JSON.stringify(x) });
     out.set('settings:', { json: JSON.stringify(db.settings) });
     out.set('auto:', { json: JSON.stringify(db.plus.auto) });

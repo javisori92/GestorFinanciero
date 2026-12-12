@@ -42,6 +42,15 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Separadores finos, importes alineados, filtros y agrupación por día. Ajustes de tablas, tarjetas, formularios, financiación, modo oscuro y diseño móvil.
 - Pruebas de interacción y navegación por 19 vistas. Verificación de compatibilidad de ida y vuelta con la 2.3 mediante datos ficticios.
 
+## 2.5 · Movimientos avanzados y personalización
+
+- Selección por página, edición en lote y envío a la papelera con confirmación. Las cuotas de préstamo quedan protegidas.
+- Duplicación con aviso de coincidencias, conciliación, etiquetas y división de gastos puntuales en dos movimientos.
+- Justificantes cifrados, filtros favoritos, reglas locales, ordenación y exportación de resultados filtrados.
+- Personalización de Inicio, indicadores y gráfico, tema del sistema, navegación plegable, vista compacta y sección inicial configurable.
+- Búsqueda global y ocultación visual de datos. Pruebas de interacción, deshacer y reapertura de la bóveda.
+- [Hoja de ruta](./ROADMAP.md) con los diez puntos y su estado.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -52,3 +61,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.2 | `72ea7037355055197245150d10b25f24aa7a95f54ffbd42ac7beded7000de41b` |
 | 2.3 | `05a4bca5edb25a0c3a7eb447ff780f3c12cf1c3777261912575003c00c25842b` |
 | 2.4 | `3053fea0f710fe93d53a342b3e13d43b7905a4b89c807484d58b0deabf71e3e9` |
+| 2.5 | `7e707b4052563b476c763f59c43f40459b9dfd644943c7260e4b6336587fe9a2` |

@@ -1,10 +1,18 @@
-# Gestor Financiero 2.4
+# Gestor Financiero 2.5
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
 
 ## Tus archivos
 
 Guarda tu archivo `.vault` fuera del repositorio. Antes de cambiar de versión, conserva una copia independiente. Si trabajas con una copia del navegador, guarda un archivo actualizado para llevar tus cambios a otro dispositivo. Nunca publiques exportaciones de tus movimientos ni contraseñas.
+
+## Novedades de la 2.5
+
+En **Movimientos**, abre el menú de cada fila o selecciona varias para editarlas. En **Filtros +** encontrarás las reglas locales y los favoritos. Personaliza el panel en **Ajustes**. Usa Ctrl o Cmd + K para buscar.
+
+La 2.5 abre bóvedas anteriores. Guarda una copia antes de actualizar y evita editar los archivos nuevos con versiones antiguas, que pueden descartar etiquetas, justificantes, conciliaciones, filtros y reglas.
+
+Consulta los diez puntos de la [hoja de ruta](./ROADMAP.md).
 
 ## Versiones
 

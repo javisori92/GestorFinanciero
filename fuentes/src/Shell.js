@@ -106,6 +106,7 @@ class Shell {
       $('inside-prefs').innerHTML = a.access
         .prefControls()
         .split('<div class="prefs-row"><label for="pref-time">')[0];
+    if (key === 'settings') a.work.settings();
     a.updateStorageStatus();
   }
   static file(a) {
@@ -139,6 +140,7 @@ Object.assign(FinanceApp.prototype, {
       '<div class="cap"><h3>Secciones</h3><button aria-label="Cerrar" onclick="this.closest(\'dialog\').close()">' +
       icon('xmark') +
       '</button></div><div class="moregrid">' +
+      '<button onclick="app.work.search()">Buscar</button>' +
       sections
         .filter((x) => x[1])
         .map(

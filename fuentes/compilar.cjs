@@ -19,12 +19,13 @@ const order = [
   'Access',
   'Shell',
   'Trends',
+  'Workspace',
 ];
 const scripts = ['vendor/decimal.js', ...order.map((k) => 'src/' + k + '.js')]
   .map((file) => '<script>\n// ' + file + '\n' + read(file) + '\n</script>')
   .join('\n');
 fs.writeFileSync(
-  'Gestor_Financiero_2.4.html',
+  'Gestor_Financiero_2.5.html',
   read('plantilla.html')
     .replace('</head>', () => '<style>' + read('interfaz.css') + '</style></head>')
     .replace('<!--COMPONENTES-->', () => scripts),

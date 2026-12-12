@@ -62,7 +62,9 @@ class LedgerEngine {
   }
   state(t) {
     return this.done(t)
-      ? 'Confirmado'
+      ? this.ctx.db.plus.checked?.[t.id]
+        ? 'Conciliado'
+        : 'Confirmado'
       : t.date > this.ctx.localDateInputValue()
         ? 'Programado'
         : t.date < this.ctx.localDateInputValue()

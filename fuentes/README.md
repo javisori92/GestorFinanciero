@@ -1,4 +1,4 @@
-# Gestor Financiero 2.4
+# Gestor Financiero 2.5
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.4.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.5.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -73,3 +73,15 @@ Trends.js dibuja los gráficos temporales de líneas, barras y áreas. La leyend
 La media del periodo se calcula con meses válidos de la selección. Los meses sin movimientos se excluyen a menos que los marques como revisados. En categorías, el cálculo empieza a partir del primer gasto de la categoría. El patrimonio utiliza las valoraciones mensuales registradas. La tasa de ahorro omite meses sin ingresos y promedia los porcentajes de cada mes válido.
 
 La media móvil utiliza ventanas completas de 3, 6 o 12 meses consecutivos y puede necesitar meses anteriores al inicio de la vista. Una ventana con datos ausentes o excluidos no produce un punto. La leyenda muestra la última media móvil disponible. Las preferencias de los gráficos no alteran las tarjetas de promedios del periodo.
+
+## Versión 2.5
+
+Ejecuta también `node movimientos.cjs` con Playwright y Chromium después de compilar. El módulo Workspace.js integra las herramientas de movimientos y personalización.
+
+En Movimientos, pulsa los puntos suspensivos de una fila manual para duplicar, conciliar, dividir un gasto puntual en dos o gestionar el justificante. La división conserva el total y mantiene el justificante en la primera parte. Se puede deshacer de una vez. La selección múltiple se limita a los movimientos manuales de la página visible y se limpia al volver a dibujar la lista. Las cuotas se gestionan desde Financiación. El CSV sin cifrar utiliza los resultados filtrados de todas las páginas y no incluye los archivos adjuntos.
+
+En Filtros + puedes guardar combinaciones y crear reglas por texto del concepto. Si varias coinciden al escribir un movimiento, se propone la más específica del mismo tipo. Puedes corregirla. Los posibles duplicados coinciden en cuenta, fecha, tipo, importe y concepto normalizado. Ninguno se elimina automáticamente.
+
+Los campos plus.tags, plus.checked, plus.receipts, plus.favorites y plus.rules se guardan en la bóveda cifrada. Solo se admite un justificante PDF, JPEG o PNG por movimiento, hasta 1 MB individual y aproximadamente 4,5 MB en conjunto antes de codificar. Los adjuntos pueden agotar el espacio disponible del navegador. La descarga del justificante queda sin cifrar. Las copias anteriores pueden conservar elementos eliminados.
+
+Conserva una copia al migrar. Guardar desde versiones anteriores a la 2.5 puede eliminar estos campos nuevos. Las preferencias de presentación se guardan en el navegador. El botón del ojo solo oculta la vista. Bloquea la bóveda cuando te ausentes.
