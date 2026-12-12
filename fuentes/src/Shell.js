@@ -5,7 +5,8 @@ const sections = [
   ['calendar', 'Calendario', 'calendar-days'],
   ['accounts', 'Cuentas', 'wallet'],
   ['Planificación'],
-  ['categories', 'Presupuestos', 'layer-group'],
+  ['categories', 'Presupuestos', 'layer-group', ['categories', 'plans']],
+  ['services', 'Suscripciones', 'calendar-days'],
   ['goals', 'Objetivos', 'bullseye'],
   ['loans', 'Financiación', 'landmark', ['loans', 'loan-valuator', 'buy']],
   ['Análisis'],
@@ -22,6 +23,8 @@ const sections = [
   ['settings', 'Ajustes', 'gear'],
 ];
 const shortLabels = {
+  categories: 'Por categoría',
+  plans: 'Planes de gasto',
   forecast: 'Previsión de saldo',
   health: 'Salud financiera',
   home: 'Vista general',

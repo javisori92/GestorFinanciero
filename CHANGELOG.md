@@ -65,6 +65,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Evolución del ahorro, gastos fijos, cuotas, autonomía y patrimonio. Alertas de gasto por categoría y objetivos personales cifrados.
 - Pruebas de proyección, indicadores, edición de objetivos y reapertura. Se conserva el formato de la bóveda.
 
+## 2.8 · Presupuestos inteligentes y suscripciones
+
+- Planes por periodo, categoría y etiqueta. Proyectos con fecha final, acumulación opcional, ritmo de gasto y disponible diario.
+- Servicios manuales y vinculados a cargos recurrentes, renovaciones estimadas, variaciones de precio, costes equivalentes y simulación de bajas.
+- Guardado en la bóveda, historial y pruebas de calendario, importes, navegación y reapertura.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -78,3 +84,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.5 | `7e707b4052563b476c763f59c43f40459b9dfd644943c7260e4b6336587fe9a2` |
 | 2.6 | `66ed7b170ad02024a3118e4c755f91f174c81415b00b50745c8ca6a0e73ee49d` |
 | 2.7 | `eb4645006fa55a46a4e72f5555c07848eea98560dda5926bdf1b54bb9545d444` |
+| 2.8 | `bcb04e2934d8166233a6eecb0b442748e9780d5cfa525337267ec3743c57e8d5` |

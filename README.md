@@ -1,6 +1,12 @@
-# Gestor Financiero 2.7
+# Gestor Financiero 2.8
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Presupuestos y suscripciones en la 2.8
+
+En **Presupuestos → Planes de gasto**, crea un plan semanal, mensual, trimestral, anual o con una fecha final. Puedes filtrar por categoría y etiqueta. La acumulación opcional suma los sobrantes positivos desde la fecha de inicio. Si faltan movimientos históricos, revisa esa fecha para evitar sobreestimar el saldo.
+
+En **Suscripciones**, pulsa **Seguir** junto a un gasto recurrente o añade un servicio manual. Marca **Simular baja** en varios servicios para ver el ahorro conjunto. El seguimiento no crea cargos ni cancela servicios. Guarda una copia antes de actualizar. Las versiones anteriores pueden descartar los planes y servicios al guardar.
 
 ## Previsión y salud en la 2.7
 

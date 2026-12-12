@@ -6,6 +6,8 @@ const collections = {
   accounts: 'Cuenta',
   transfers: 'Transferencia',
   goals: 'Objetivo',
+  plans: 'Plan de gasto',
+  services: 'Suscripción',
   assets: 'Patrimonio',
   trash: 'Papelera',
 };

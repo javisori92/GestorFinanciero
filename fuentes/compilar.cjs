@@ -23,13 +23,15 @@ const order = [
   'Statement',
   'ImportUI',
   'Outlook',
+  'Planning',
+  'PlanningUI',
   'OutlookUI',
 ];
 const scripts = ['vendor/decimal.js', ...order.map((k) => 'src/' + k + '.js')]
   .map((file) => '<script>\n// ' + file + '\n' + read(file) + '\n</script>')
   .join('\n');
 fs.writeFileSync(
-  'Gestor_Financiero_2.7.html',
+  'Gestor_Financiero_2.8.html',
   read('plantilla.html')
     .replace('</head>', () => '<style>' + read('interfaz.css') + '</style></head>')
     .replace('<!--COMPONENTES-->', () => scripts),

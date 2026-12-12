@@ -1,4 +1,4 @@
-# Gestor Financiero 2.7
+# Gestor Financiero 2.8
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.7.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.8.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -115,3 +115,11 @@ El gasto variable se estima con los meses válidos de los seis anteriores. Los g
 Las alertas comparan cada categoría hasta el día actual con el mismo tramo de al menos tres meses válidos de los seis anteriores, sin préstamos. Los límites son ejemplos configurables. Los cambios en plus.targets se guardan en la bóveda y admiten deshacer. Los escenarios son temporales.
 
 Ejecuta node prevision.cjs para probar los cálculos y node salud.cjs con Playwright y Chromium para comprobar la interfaz tras compilar.
+
+## Versión 2.8
+
+Los planes y servicios se guardan en plus.plans y plus.services con importes en céntimos. Los planes usan fechas inclusivas y gastos confirmados. La acumulación arrastra solo el saldo positivo desde el primer periodo, incluidos los periodos sin movimientos. En meses cortos se ajusta el día al último disponible. El ritmo se mide hasta hoy y el límite diario empieza mañana. Los planes pueden solaparse y se evalúan por separado.
+
+Los servicios vinculados agrupan gastos recurrentes confirmados por concepto normalizado, cuenta, categoría y frecuencia. Se compara el último precio con el anterior. Un cambio de concepto o cuenta puede separar la serie. Las renovaciones son estimaciones. Archivar no modifica la previsión ni los movimientos.
+
+Ejecuta node planificacion.cjs para probar los cálculos y node planes.cjs tras compilar para probar la interfaz con Playwright y Chromium.

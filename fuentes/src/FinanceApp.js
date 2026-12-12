@@ -36,6 +36,7 @@ class FinanceApp extends FinanceCore {
     this.startPlus();
     this.work = new FinanceWorkspace(this);
     this.outlook = new OutlookUI(this);
+    this.planning = new PlanningUI(this);
     const hasFSAPI = window.isSecureContext && 'showOpenFilePicker' in window;
     document.getElementById('settings-fs-status').innerText = hasFSAPI
       ? 'Lectura y escritura de archivos compatibles'
@@ -4678,6 +4679,8 @@ const menu = [
     ['accounts', 'Cuentas', 'wallet'],
     ['calendar', 'Calendario', 'calendar-days'],
     ['categories', 'Presupuestos', 'layer-group'],
+    ['plans', 'Planes de gasto', 'layer-group'],
+    ['services', 'Suscripciones', 'calendar-days'],
     ['Planificación'],
     ['goals', 'Objetivos', 'bullseye'],
     ['loans', 'Préstamos', 'landmark'],
@@ -4776,6 +4779,12 @@ Object.assign(FinanceApp.prototype, {
     return this.p.accounts.map((a) => opt(a.id, a.name, x)).join('');
   },
 
+  view_plans() {
+    return this.planning.plans();
+  },
+  view_services() {
+    return this.planning.subs();
+  },
   view_forecast() {
     return this.outlook.forecast();
   },

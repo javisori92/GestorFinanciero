@@ -2228,3 +2228,32 @@ html.dark #ibError {
     flex-wrap: wrap;
   }
 }
+#form28 {
+  display: grid;
+  gap: 12px;
+}
+#form28 [hidden] {
+  display: none !important;
+}
+.actions28 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.health27 progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--primary, #3477ea);
+}
+#tab-plus .save28 {
+  width: auto !important;
+  vertical-align: middle;
+}
+.saving28 {
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+}

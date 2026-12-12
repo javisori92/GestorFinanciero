@@ -38,6 +38,12 @@ class Ledger {
         throw Error('Datos incorrectos');
       data[k] = a;
     }
+    for (const key of ['plans', 'services']) {
+      const rows = p[key] ?? [];
+      if (!Array.isArray(rows) || rows.some((x) => !Planning.check(x, key === 'plans')))
+        throw Error('Plan o suscripción incorrectos');
+      data[key] = rows;
+    }
     if (!data.accounts.length)
       data.accounts.push({ id: 'main', name: 'Cuenta principal', kind: 'Corriente', opening: 0 });
     if (
