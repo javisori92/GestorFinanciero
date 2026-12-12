@@ -59,6 +59,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Cotejo de posibles duplicados en la cuenta y en el propio extracto. Confirmación previa a la escritura.
 - Registro y deshacer del lote en una sola operación. Pruebas de importación, reapertura y carga de 10.000 movimientos.
 
+## 2.7 · Previsión y salud financiera
+
+- Tres escenarios ajustables con desglose mensual, saldo libre tras reservas, cuotas y renovaciones anuales.
+- Evolución del ahorro, gastos fijos, cuotas, autonomía y patrimonio. Alertas de gasto por categoría y objetivos personales cifrados.
+- Pruebas de proyección, indicadores, edición de objetivos y reapertura. Se conserva el formato de la bóveda.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -71,3 +77,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.4 | `3053fea0f710fe93d53a342b3e13d43b7905a4b89c807484d58b0deabf71e3e9` |
 | 2.5 | `7e707b4052563b476c763f59c43f40459b9dfd644943c7260e4b6336587fe9a2` |
 | 2.6 | `66ed7b170ad02024a3118e4c755f91f174c81415b00b50745c8ca6a0e73ee49d` |
+| 2.7 | `eb4645006fa55a46a4e72f5555c07848eea98560dda5926bdf1b54bb9545d444` |

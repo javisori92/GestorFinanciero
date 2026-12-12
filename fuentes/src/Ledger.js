@@ -4,6 +4,7 @@ class Ledger {
       throw Error('Versión incompatible');
     let data = { version: 2, id: safeId(p.id) ? p.id : uid(), auto: p.auto !== false };
     for (let k of [
+      'targets',
       'rules',
       'tags',
       'checked',

@@ -9,6 +9,7 @@ const sections = [
   ['goals', 'Objetivos', 'bullseye'],
   ['loans', 'Financiación', 'landmark', ['loans', 'loan-valuator', 'buy']],
   ['Análisis'],
+  ['forecast', 'Previsión y salud', 'chart-line', ['forecast', 'health']],
   [
     'averages',
     'Informes',
@@ -21,6 +22,8 @@ const sections = [
   ['settings', 'Ajustes', 'gear'],
 ];
 const shortLabels = {
+  forecast: 'Previsión de saldo',
+  health: 'Salud financiera',
   home: 'Vista general',
   dashboard: 'Resumen mensual',
   insights: 'Asistente',

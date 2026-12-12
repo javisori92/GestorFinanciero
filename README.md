@@ -1,6 +1,12 @@
-# Gestor Financiero 2.6
+# Gestor Financiero 2.7
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Previsión y salud en la 2.7
+
+Abre **Análisis → Previsión y salud**. Elige 3, 6, 12 o 24 meses y pulsa **Simular** para variar los gastos, añadir un ingreso mensual o probar un imprevisto. Los cálculos dependen de los movimientos registrados y de las recurrencias. No modifican tus cuentas.
+
+En **Salud financiera → Mis objetivos** puedes editar las referencias de ahorro, gastos fijos, cuotas, reserva y alertas. Se guardan en el archivo cifrado. Si vuelves a guardar con una versión anterior puedes perder estas preferencias.
 
 ## Tus archivos
 

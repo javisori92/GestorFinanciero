@@ -35,6 +35,7 @@ class FinanceApp extends FinanceCore {
     this.access = new Access(this);
     this.startPlus();
     this.work = new FinanceWorkspace(this);
+    this.outlook = new OutlookUI(this);
     const hasFSAPI = window.isSecureContext && 'showOpenFilePicker' in window;
     document.getElementById('settings-fs-status').innerText = hasFSAPI
       ? 'Lectura y escritura de archivos compatibles'
@@ -4683,6 +4684,8 @@ const menu = [
     ['buy', 'Simular compra', 'calculator'],
     ['loan-valuator', 'Financiación', 'scale-balanced'],
     ['Informes'],
+    ['forecast', 'Previsión de saldo', 'chart-line'],
+    ['health', 'Salud financiera', 'heart-pulse'],
     ['averages', 'Medias y tendencias', 'chart-column'],
     ['dashboard', 'Resumen del mes', 'table-columns'],
     ['monthly-summary', 'Historial mensual', 'table-list'],
@@ -4773,6 +4776,12 @@ Object.assign(FinanceApp.prototype, {
     return this.p.accounts.map((a) => opt(a.id, a.name, x)).join('');
   },
 
+  view_forecast() {
+    return this.outlook.forecast();
+  },
+  view_health() {
+    return this.outlook.health();
+  },
   paintPlus() {
     let k = this.activeTab;
     Shell.active(this);
@@ -4780,6 +4789,8 @@ Object.assign(FinanceApp.prototype, {
       fn = this['view_' + k];
     root.classList.toggle('hidden', !fn);
 
+    this.charts.projection27?.destroy();
+    delete this.charts.projection27;
     this.charts.netWorth?.destroy();
     delete this.charts.netWorth;
     for (const id of ['mainbalance', 'mainexpense']) {
@@ -4795,6 +4806,7 @@ Object.assign(FinanceApp.prototype, {
       return false;
     }
     root.innerHTML = fn.call(this);
+    if (k === 'forecast' || k === 'health') this.outlook.mount();
     if (k === 'home') this.work.layout(root);
     if ($('net-worth')) {
       const past = Object.keys(this.p.history).sort();

@@ -10,6 +10,7 @@ const collections = {
   trash: 'Papelera',
 };
 const properties = {
+  targets: 'Objetivos financieros',
   rules: 'Regla',
   tags: 'Etiquetas',
   checked: 'Conciliación',

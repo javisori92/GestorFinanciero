@@ -1,4 +1,4 @@
-# Gestor Financiero 2.6
+# Gestor Financiero 2.7
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.6.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.7.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -105,3 +105,13 @@ Ejecuta `node importacion.cjs` y `node lotes.cjs` tras compilar, con Playwright 
 Máximo de 8 MB de entrada, 10.000 movimientos por lote y 128 columnas. Se admiten CSV y TSV de texto con coma, punto y coma, tabulador o barra vertical. Se reconoce UTF-8 y se recurre a Windows-1252 si falla la decodificación. También se admite UTF-16 con marca de orden de bytes.
 
 Los libros .xlsx deben estar sin contraseña. La lectura utiliza DOMParser y DecompressionStream del navegador, con límites de tamaño descomprimido y comprobación CRC. Las fórmulas en columnas asignadas no se evalúan y la fila se excluye. Si tienes un archivo .xls antiguo, un libro protegido o fórmulas, exporta una copia de valores en CSV. No hay conversión de divisas. En ausencia de columna de moneda se presuponen euros.
+
+## Versión 2.7
+
+La previsión arranca en el cierre estimado de Inicio. Agrupa las recurrencias por concepto normalizado, cuenta, categoría, tipo y frecuencia. Prolonga las mensuales detectadas en los últimos 12 meses y las anuales en los últimos 24. Los registros explícitos del mes sustituyen a la estimación de la misma serie. Revisa las series canceladas o renombradas, que podrían seguir proyectándose.
+
+El gasto variable se estima con los meses válidos de los seis anteriores. Los gastos puntuales ya previstos reducen esa estimación hasta cero. El margen solo afecta al resto. Los ingresos puntuales no se repiten. Los saldos históricos se reconstruyen con los movimientos confirmados. La autonomía histórica usa saldo bruto porque no hay un archivo de reservas mensuales. La actual descuenta las reservas.
+
+Las alertas comparan cada categoría hasta el día actual con el mismo tramo de al menos tres meses válidos de los seis anteriores, sin préstamos. Los límites son ejemplos configurables. Los cambios en plus.targets se guardan en la bóveda y admiten deshacer. Los escenarios son temporales.
+
+Ejecuta node prevision.cjs para probar los cálculos y node salud.cjs con Playwright y Chromium para comprobar la interfaz tras compilar.
