@@ -5,16 +5,14 @@
 /**
  * Main Application Store & UI Manager
  */
-class FinanceApp {
+class FinanceApp extends FinanceCore {
   constructor() {
+    super();
     this.cryptoKey = null;
     this.vaultSalt = null;
     this.fileHandle = null;
     this.saveQueue = Promise.resolve();
-    this.loansEngine = new LoanEngine(this);
-    this.forecastEngine = new ForecastEngine(this);
-    this.ledgerEngine = new LedgerEngine(this);
-    this.creditEngine = new CreditEngine(this);
+    this.sync = new Sync();
     this.vaultStore = new VaultStore(this);
     this.activeTab = 'home';
     this.selectedMonth = this.monthKeyFromDate(new Date());
@@ -99,14 +97,6 @@ class FinanceApp {
       const popover = document.getElementById('month-picker-popover');
       if (popover) popover.hidden = true;
     }
-  }
-
-  monthKeyFromDate(date) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  }
-
-  localDateInputValue(date = new Date()) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
   updateLocalVaultButton() {
@@ -231,10 +221,42 @@ class FinanceApp {
   /**
    * Unlock Vault / File Handlers
    */
-  async unlockVaultWithFile(fileContent, password) {
+  async unlockVaultWithFile(fileContent, password, local = false, token = Sync.token()) {
+    this.sync.reset();
+    this.sync.base = token;
     try {
       const decryptedData = await CryptoVaultEngine.decrypt(fileContent, password);
-      this.db = this.normalizeVaultData(decryptedData);
+      const incoming = this.normalizeVaultData(decryptedData);
+      Integrity.check(incoming);
+      if (!local && this.sync.base) {
+        const previous = await Sync.read(this.sync.base);
+        if (previous && previous !== fileContent) {
+          let old;
+          try {
+            old = await CryptoVaultEngine.decrypt(previous, password);
+          } catch {}
+          if (
+            old?.plus?.id === incoming.plus.id &&
+            (old.revision || 0) >= incoming.revision &&
+            JSON.stringify(old) !== JSON.stringify(decryptedData)
+          ) {
+            if (
+              !confirm(
+                'La copia local tiene una revisión igual o posterior con datos distintos. ¿Importar este archivo y archivar la copia local?',
+              )
+            ) {
+              $('vault-password-input').value = '';
+              return false;
+            }
+            await this.archive(previous);
+            if (this.archiveFail)
+              throw Error('No se pudo proteger la versión local. Descárgala antes de importar.');
+          }
+        }
+      }
+      this.db = incoming;
+      this._loanTxCache = null;
+      this.beginJournal();
       this.selectedMonth = this.db.selectedMonth || this.monthKeyFromDate(new Date());
       this.db.selectedMonth = this.selectedMonth;
       this.syncMonthPicker();
@@ -250,7 +272,8 @@ class FinanceApp {
       this.showToast('Bóveda abierta correctamente', 'success');
       this.renderAll();
       // Keep an encrypted local recovery copy; plaintext is never persisted.
-      await this.saveData({ silent: true, skipFile: true });
+      if (!local) await this.saveData({ silent: true, skipFile: true });
+      else this.status('Copia local cifrada · revisión ' + this.db.revision);
       return true;
     } catch (err) {
       document.getElementById('vault-password-input').value = '';
@@ -259,12 +282,18 @@ class FinanceApp {
       this.vaultSalt = null;
       this.fileHandle = null;
       this.db = this.getEmptyDefaultDB();
+      this.journal = null;
+      this.p = null;
+      this.ledgerEngine.clear();
+      $('app-container').classList.add('hidden');
+      $('lock-screen').classList.remove('hidden');
       this.showToast(err.message || 'No se pudo abrir la bóveda.', 'error');
       return false;
     }
   }
 
   async openVaultFromFile() {
+    const base = Sync.token();
     if (
       safeStorageGet('apple_vault_encrypted_v2') &&
       !this.isVaultUnlocked() &&
@@ -309,7 +338,7 @@ class FinanceApp {
           input.click();
         });
       }
-      const opened = await this.unlockVaultWithFile(fileText, password);
+      const opened = await this.unlockVaultWithFile(fileText, password, false, base);
       password = '';
       if (!opened) return;
       if (
@@ -318,14 +347,10 @@ class FinanceApp {
           '¿Vincular este archivo y actualizarlo con cada cambio? Pulsa Cancelar para trabajar solo con una copia local y conservar intacto el original.',
         )
       ) {
+        this.sync.file = await Sync.hash(fileText);
         this.fileHandle = pendingHandle;
-        document.getElementById('sync-text').textContent = pendingHandle.name;
-        const saved = await this.saveData({ silent: true });
-        if (!saved)
-          this.showToast(
-            'Bóveda abierta, pero no se pudo actualizar el archivo. Conserva la copia local cifrada.',
-            'error',
-          );
+        $('sync-text').textContent = pendingHandle.name;
+        if (!this.sync.conflict) this.status('Archivo vinculado · ' + pendingHandle.name);
       } else {
         document.getElementById('sync-text').textContent = 'Copia local cifrada';
         this.showToast(
@@ -352,13 +377,20 @@ class FinanceApp {
       this.showToast('Introduce la contraseña de la bóveda.', 'error');
       return;
     }
-    const encrypted = safeStorageGet('apple_vault_encrypted_v2');
+    const token = Sync.token();
+    let encrypted;
+    try {
+      encrypted = await Sync.read(token);
+    } catch (e) {
+      this.showToast(e.message, 'error');
+      return;
+    }
     if (!encrypted) {
       this.showToast('No existe ninguna bóveda local cifrada.', 'error');
       this.updateLocalVaultButton();
       return;
     }
-    const opened = await this.unlockVaultWithFile(encrypted, password);
+    const opened = await this.unlockVaultWithFile(encrypted, password, true, token);
     password = '';
     if (opened) {
       this.fileHandle = null;
@@ -382,7 +414,9 @@ class FinanceApp {
       return;
     }
     this.fileHandle = null;
+    this.sync.reset();
     this.db = this.getEmptyDefaultDB();
+    this.beginJournal();
     await this.prepareEncryptionKey(password);
     password = '';
     document.getElementById('vault-password-input').value = '';
@@ -415,6 +449,7 @@ class FinanceApp {
       date: shift(month(), 18) + '-01',
       id: uid(),
     });
+    this.beginJournal();
     this.updateStorageStatus();
     $('sidebar-file-status').textContent = 'Demo temporal';
     this.switchTab('home');
@@ -435,6 +470,13 @@ class FinanceApp {
       try {
         await this.saveQueue;
         if (this.dirty && !(await this.saveData())) {
+          if (reason === 'inactivity' && this.sync.conflict) {
+            const emergency = await CryptoVaultEngine.encrypt(this.db, null, {
+              key: this.cryptoKey,
+              salt: this.vaultSalt,
+            });
+            await this.archive(emergency);
+          }
           if (reason === 'manual' && !confirm('Hay cambios sin guardar. ¿Bloquear y descartarlos?'))
             return;
         }
@@ -443,6 +485,8 @@ class FinanceApp {
       }
 
       this.p = null;
+      this.journal = null;
+      this.sync.reset();
       this.ledgerEngine.clear();
       $('editor').replaceChildren();
       this.dirty = false;
@@ -582,42 +626,33 @@ class FinanceApp {
       return;
     }
     try {
-      await this.saveQueue;
-      const encryptedStr = await CryptoVaultEngine.encrypt(this.db, null, {
-        key: this.cryptoKey,
-        salt: this.vaultSalt,
-        iterations: CryptoVaultEngine.ITERATIONS,
+      if (this.sync.conflict || !window.isSecureContext || !window.showSaveFilePicker)
+        return this.exportBranch();
+      const handle = await window.showSaveFilePicker({
+        suggestedName: 'finanzas_vault.vault',
+        types: [{ description: 'Bóveda cifrada', accept: { 'application/json': ['.vault'] } }],
       });
-      if (window.isSecureContext && 'showSaveFilePicker' in window) {
-        const handle = await window.showSaveFilePicker({
-          suggestedName: 'finanzas_vault.vault',
-          types: [
-            { description: 'Archivo de bóveda cifrada', accept: { 'application/json': ['.vault'] } },
-          ],
-        });
-        const writable = await handle.createWritable();
-        await writable.write(encryptedStr);
-        await writable.close();
-        this.fileHandle = handle;
-        this.dirty = false;
-        this.status('Archivo vinculado · ' + handle.name);
-        document.getElementById('sync-text').textContent = handle.name;
-        if (!safeStorageSet('apple_vault_encrypted_v2', encryptedStr))
-          this.status('La copia local no se ha actualizado. Conserva el archivo externo.', true);
-        else this.dirty = false;
-        this.updateLocalVaultButton();
-        this.updateStorageStatus();
+      const same = this.fileHandle && (await handle.isSameEntry(this.fileHandle));
+      const original = same ? this.sync.file : await Sync.fileHash(handle);
+      if (
+        !same &&
+        (await handle.getFile()).size > 0 &&
+        !confirm('El destino ya contiene datos. ¿Reemplazar ese archivo por esta bóveda?')
+      )
+        return;
+      await this.saveQueue;
+      if (!this.isVaultUnlocked() || this.sync.conflict) return;
+      const previous = this.fileHandle,
+        baseline = this.sync.file;
+      this.fileHandle = handle;
+      this.sync.file = original;
+      if (await this.saveData({ silent: true })) {
+        $('sync-text').textContent = handle.name;
         this.showToast('Archivo cifrado guardado y vinculado.', 'success');
-      } else {
-        this.downloadStringAsFile(encryptedStr, 'finanzas_vault.vault');
-        if (!safeStorageSet('apple_vault_encrypted_v2', encryptedStr))
-          this.status('La copia local no se ha actualizado. Conserva el archivo externo.', true);
-        else this.dirty = false;
-        this.updateLocalVaultButton();
-        this.showToast(
-          'Copia cifrada descargada; la bóveda también se conserva cifrada en este navegador si hay espacio disponible.',
-          'success',
-        );
+      } else if (!same) {
+        this.fileHandle = previous;
+        this.sync.file = baseline;
+        this.rev++;
       }
     } catch (e) {
       if (e.name !== 'AbortError') this.showToast('Error al guardar el archivo: ' + e.message, 'error');
@@ -655,79 +690,6 @@ class FinanceApp {
   // El formato original conserva importes en euros. plus.version 2 usa céntimos
   // enteros para cuentas, transferencias, reservas, patrimonio y saldos de deuda.
   // plus.trash conserva el modelo original de movimientos en euros.
-  getEmptyDefaultDB() {
-    return {
-      transactions: [],
-      selectedMonth: this.selectedMonth || this.monthKeyFromDate(new Date()),
-      categories: [
-        {
-          id: 'cat_salario',
-          name: 'Salario e Ingresos',
-          type: 'income',
-          icon: '💰',
-          color: '#30D158',
-          budget: 0,
-          group: 'savings',
-        },
-        {
-          id: 'cat_vivienda',
-          name: 'Vivienda y Alquiler',
-          type: 'expense',
-          icon: '🏠',
-          color: '#0A84FF',
-          budget: 1200,
-          group: 'needs',
-        },
-        {
-          id: 'cat_alimentacion',
-          name: 'Supermercado y Comida',
-          type: 'expense',
-          icon: '🛒',
-          color: '#FF9F0A',
-          budget: 450,
-          group: 'needs',
-        },
-        {
-          id: 'cat_ocio',
-          name: 'Ocio y Restaurantes',
-          type: 'expense',
-          icon: '🍿',
-          color: '#BF5AF2',
-          budget: 250,
-          group: 'wants',
-        },
-        {
-          id: 'cat_suscripciones',
-          name: 'Servicios y Suscripciones',
-          type: 'expense',
-          icon: '📱',
-          color: '#FF453A',
-          budget: 80,
-          group: 'wants',
-        },
-        {
-          id: 'cat_inversion',
-          name: 'Inversión y Ahorro',
-          type: 'expense',
-          icon: '📈',
-          color: '#30D158',
-          budget: 500,
-          group: 'savings',
-        },
-        {
-          id: 'cat_prestamos',
-          name: 'Préstamos y Financiación',
-          type: 'expense',
-          icon: '🏦',
-          color: '#64D2FF',
-          budget: 0,
-          group: 'needs',
-        },
-      ],
-      loans: [],
-      settings: { currency: '€' },
-    };
-  }
 
   generateDemoDataset() {
     const db = this.getEmptyDefaultDB();
@@ -931,7 +893,7 @@ class FinanceApp {
       insights: 'Asistente Financiero Inteligente',
       settings: 'Ajustes y Seguridad',
     };
-    document.getElementById('page-title').innerText = titles[tabName] || 'Gestor Financiero 2.1';
+    document.getElementById('page-title').innerText = titles[tabName] || 'Gestor Financiero 2.2';
 
     this.renderAll();
   }
@@ -1085,77 +1047,29 @@ class FinanceApp {
     else if (this.activeTab === 'loan-valuator') this.renderReferenceRatesEditor();
   }
 
-  formatCurrency(amount) {
-    return moneyFormat.format(Money.round(amount) || 0);
-  }
-
   // FILTER HELPER: Get transactions for a given YYYY-MM
-  getTransactionsForMonth(...args) {
-    return this.ledgerEngine.getTransactionsForMonth(...args);
-  }
-  // ---------- Préstamos y financiación ----------
-  getLoanTypes(...args) {
-    return this.loansEngine.getLoanTypes(...args);
-  }
 
-  getLoanFrequencies(...args) {
-    return this.loansEngine.getLoanFrequencies(...args);
-  }
+  // ---------- Préstamos y financiación ----------
 
   // Valida y normaliza un préstamo (formulario y archivo importado). Lanza un Error con el motivo.
-  sanitizeLoanRecord(...args) {
-    return this.loansEngine.sanitizeLoanRecord(...args);
-  }
 
   // Cuota, última cuota e importe total se pueden dar en cualquier combinación: se completa lo que falta.
-  resolveLoanAmounts(...args) {
-    return this.loansEngine.resolveLoanAmounts(...args);
-  }
 
   // Calendario de cuotas: fecha e importe de cada una (periodicidad, última cuota distinta y cancelación).
-  getLoanSchedule(...args) {
-    return this.loansEngine.getLoanSchedule(...args);
-  }
 
   // Movimientos "virtuales": una cuota de gasto por cada fecha del calendario (más la comisión de apertura).
   // No se guardan como transacciones: salen del préstamo, así que editar o borrar el préstamo los actualiza.
-  getLoanTransactions(...args) {
-    return this.loansEngine.getLoanTransactions(...args);
-  }
-
-  getAllTransactions(...args) {
-    return this.ledgerEngine.getAllTransactions(...args);
-  }
 
   // Para saldos: las cuotas futuras todavía no se han pagado, así que no restan del balance.
-  getBalanceTransactions(...args) {
-    return this.ledgerEngine.getBalanceTransactions(...args);
-  }
-  getLoanStats(...args) {
-    return this.loansEngine.getLoanStats(...args);
-  }
 
   // Importe total del préstamo: el que escribió el usuario o, si no lo indicó, el que resulta de sumar
   // todas las cuotas del plan completo (con la última cuota distinta y el seguro/otros gastos por cuota)
   // más la comisión de apertura. La cancelación anticipada no reduce el total del contrato.
-  getLoanTotal(...args) {
-    return this.loansEngine.getLoanTotal(...args);
-  }
 
   // Resultado de una liquidación: cuotas que se evitan, ahorro frente a ellas y coste real del préstamo
   // (entrada + cuotas pagadas + comisión de apertura + liquidación + comisión de cancelación).
-  getLoanSettlement(...args) {
-    return this.loansEngine.getLoanSettlement(...args);
-  }
-
-  getLoanInstallmentsTotal(...args) {
-    return this.loansEngine.getLoanInstallmentsTotal(...args);
-  }
 
   // Compromisos de préstamo activos en un mes, con su equivalente mensual (para gastos fijos y proyecciones).
-  getLoanSeries(...args) {
-    return this.loansEngine.getLoanSeries(...args);
-  }
 
   // Orden de los movimientos en las tablas: fecha descendente y, dentro del mismo día, orden de
   // inserción inverso (el último movimiento registrado aparece arriba). Editar un movimiento no
@@ -1194,26 +1108,6 @@ class FinanceApp {
     return previous > 0 ? ((current - previous) / previous) * 100 : null;
   }
 
-  normalizeConcept(value) {
-    return String(value || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  addMonthsClamped(isoDate, months) {
-    const [year, month, day] = isoDate.split('-').map(Number);
-    const first = new Date(year, month - 1 + months, 1);
-    const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-    return new Date(first.getFullYear(), first.getMonth(), Math.min(day, lastDay));
-  }
-
-  isRecurringTx(...args) {
-    return this.forecastEngine.isRecurringTx(...args);
-  }
-
   // ---------- Recurrencia ----------
   // Cada ingreso o gasto marcado como mensual/anual es un "compromiso". Si el mismo concepto
   // (mismo tipo, categoría y recurrencia) se repite en varios meses, cuenta solo el último mes
@@ -1221,37 +1115,18 @@ class FinanceApp {
   // así que dos ingresos mensuales distintos nunca se pisan entre sí.
   // Un compromiso se da por activo mientras su último registro tenga como máximo 12 meses
   // (mensuales) o 24 meses (anuales); pasado ese tiempo se considera cancelado.
-  getRecurringSeries(...args) {
-    return this.forecastEngine.getRecurringSeries(...args);
-  }
-
-  getRecurringSummary(...args) {
-    return this.forecastEngine.getRecurringSummary(...args);
-  }
 
   // Calendario de vencimientos de los próximos `horizonDays` días: todas las fechas previstas de
   // todos los compromisos activos. Un compromiso mensual puede aparecer dos veces si le tocan dos
   // fechas dentro del periodo. La primera fecha anterior a hoy y sin registrar se marca como pendiente.
-  getRecurringDue(...args) {
-    return this.forecastEngine.getRecurringDue(...args);
-  }
 
   // Media mensual de ingresos y gastos NO recurrentes de los últimos 3 meses cerrados
   // (si el mes seleccionado es el actual, el mes en curso no cuenta porque está incompleto).
-  getVariableMonthlyAverage(...args) {
-    return this.forecastEngine.getVariableMonthlyAverage(...args);
-  }
 
   // Cierre estimado del gasto de un mes: fijos (recurrentes registrados + pendientes de registrar)
   // más el gasto variable proyectado al ritmo diario del mes en curso.
-  getMonthExpenseForecast(...args) {
-    return this.forecastEngine.getMonthExpenseForecast(...args);
-  }
 
   // Periodicidad de un movimiento fijo: 12 si es un pago anual, N si es una cuota de préstamo cada N meses.
-  getTxPeriodMonths(...args) {
-    return this.forecastEngine.getTxPeriodMonths(...args);
-  }
 
   // ---------- Aviso uniforme de prorrateo en los importes fijos ----------
   // Los pagos anuales (y las cuotas de préstamo no mensuales) se reparten entre 12 meses para obtener un gasto
@@ -1720,22 +1595,9 @@ class FinanceApp {
     const typeFilter = document.getElementById('tx-filter-type').value;
     const catFilter = document.getElementById('tx-filter-category').value;
 
-    // Meses con movimientos, junto a "Mes actual" y "Todos". No se ofrecen meses futuros ni
-    // anteriores al primer movimiento propio: las cuotas de préstamos no alargan la lista.
-    const currentMonthKey = this.monthKeyFromDate(new Date());
-    const ownMonthKeys = this.db.transactions
-      .map((t) => String(t.date || '').slice(0, 7))
-      .filter((key) => /^\d{4}-(0[1-9]|1[0-2])$/.test(key))
-      .sort();
-    const earliestMonth =
-      ownMonthKeys.length && ownMonthKeys[0] <= currentMonthKey ? ownMonthKeys[0] : currentMonthKey;
-    const availableMonths = [
-      ...new Set(
-        this.getAllTransactions()
-          .map((t) => this.monthKeyFromDate(new Date(`${t.date}T12:00:00`)))
-          .filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= earliestMonth),
-      ),
-    ].sort((a, b) => b.localeCompare(a));
+    const availableMonths = [...new Set(this.getAllTransactions().map((t) => t.date.slice(0, 7)))]
+      .sort()
+      .reverse();
     const previousPeriod = periodSelect.value || 'current';
     const monthNames = [
       'Enero',
@@ -1787,10 +1649,10 @@ class FinanceApp {
     // Filter by period. Month-specific options are only generated for months with records.
     if (periodFilter === 'current') {
       const currentMonth = this.monthKeyFromDate(new Date());
-      txs = txs.filter((t) => this.monthKeyFromDate(new Date(`${t.date}T12:00:00`)) === currentMonth);
+      txs = txs.filter((t) => t.date.slice(0, 7) === currentMonth);
     } else if (periodFilter.startsWith('month:')) {
       const targetMonth = periodFilter.slice(6);
-      txs = txs.filter((t) => this.monthKeyFromDate(new Date(`${t.date}T12:00:00`)) === targetMonth);
+      txs = txs.filter((t) => t.date.slice(0, 7) === targetMonth);
     }
 
     // Filter search
@@ -1813,12 +1675,38 @@ class FinanceApp {
     }
 
     // Fecha descendente y, para movimientos del mismo día, el último registrado arriba.
-    txs.sort(this.getNewestFirstComparator());
+    txs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).reverse();
 
     const tbody = document.getElementById('transactions-full-tbody');
     const emptyState = document.getElementById('tx-empty-state');
     tbody.innerHTML = '';
 
+    const signature = JSON.stringify([
+      periodFilter,
+      searchQuery,
+      typeFilter,
+      catFilter,
+      accountFilter.value,
+    ]);
+    if (this.lastFilters !== signature) {
+      this.txPage = 0;
+      this.lastFilters = signature;
+    }
+    const pages = Math.ceil(txs.length / 100),
+      page = (this.txPage = Math.max(0, Math.min(pages - 1, this.txPage || 0)));
+    $('pager').innerHTML =
+      pages > 1
+        ? (page ? btn('Anterior', 'txGo(' + (page - 1) + ')') : '') +
+          ' ' +
+          (page + 1) +
+          ' / ' +
+          pages +
+          ' · ' +
+          txs.length +
+          ' registros ' +
+          (page + 1 < pages ? btn('Siguiente', 'txGo(' + (page + 1) + ')') : '')
+        : '';
+    txs = txs.slice(page * 100, page * 100 + 100);
     if (txs.length === 0) {
       emptyState.classList.remove('hidden');
       return;
@@ -2747,17 +2635,6 @@ class FinanceApp {
   // ---------- Valoración de financiaciones ----------
   // Referencias orientativas de TAE media por tipo (España, 2026): consumo y tarjetas según el Banco de España,
   // préstamos personales según Asufin e hipotecas según el tipo medio publicado en el BOE. Son editables.
-  getDefaultReferenceRates(...args) {
-    return this.creditEngine.getDefaultReferenceRates(...args);
-  }
-
-  sanitizeReferenceRates(...args) {
-    return this.creditEngine.sanitizeReferenceRates(...args);
-  }
-
-  getReferenceRates(...args) {
-    return this.creditEngine.getReferenceRates(...args);
-  }
 
   renderReferenceRatesEditor() {
     const refs = this.getReferenceRates();
@@ -2827,29 +2704,12 @@ class FinanceApp {
 
   // TAE a partir de los flujos: se recibe el capital menos la comisión de apertura y se pagan las cuotas.
 
-  computeAPR(...args) {
-    return this.creditEngine.computeAPR(...args);
-  }
-  impliedPeriodicRate(...args) {
-    return this.creditEngine.impliedPeriodicRate(...args);
-  }
-  annuityPayment(...args) {
-    return this.creditEngine.annuityPayment(...args);
-  }
   // Ingresos, gastos y deuda actuales: media de los últimos 3 meses cerrados con datos propios.
-  getFinanceSnapshot(...args) {
-    return this.forecastEngine.getFinanceSnapshot(...args);
-  }
+
   // Capacidad de pago: cuotas sobre ingresos, margen mensual y colchón de ahorro.
-  buildCapacityIndicators(...args) {
-    return this.creditEngine.buildCapacityIndicators(...args);
-  }
 
   // Valoración de una financiación (nueva o registrada). Devuelve puntuación, bloques e indicadores.
   // Es una guía orientativa con umbrales habituales, no asesoramiento financiero.
-  evaluateFinancing(...args) {
-    return this.creditEngine.evaluateFinancing(...args);
-  }
 
   valuationChipClass(status) {
     return (
@@ -3033,10 +2893,6 @@ class FinanceApp {
     const evaluation = this.evaluateFinancing(input, this.buildNewLoanFinance(input, snapshot));
     this._lastValuation = { input, snapshot, evaluation, note: resolved.note };
     this.renderValuationResult();
-  }
-
-  buildNewLoanFinance(...args) {
-    return this.creditEngine.buildNewLoanFinance(...args);
   }
 
   renderValuationResult() {
@@ -5240,6 +5096,7 @@ class FinanceApp {
     )
       return;
     this.db = this.getEmptyDefaultDB();
+    this.beginJournal();
     this._loanTxCache = null;
     this.renderAll();
     const saved = await this.saveData();
@@ -5268,18 +5125,6 @@ function formatDateDisplay(value) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : text;
 }
 
-function isValidISODate(value) {
-  const text = String(value ?? '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
-  const date = new Date(`${text}T12:00:00`);
-  return (
-    Number.isFinite(date.getTime()) &&
-    date.getFullYear() === Number(text.slice(0, 4)) &&
-    date.getMonth() + 1 === Number(text.slice(5, 7)) &&
-    date.getDate() === Number(text.slice(8, 10))
-  );
-}
-
 function safeStorageGet(key) {
   try {
     return localStorage.getItem(key);
@@ -5300,7 +5145,6 @@ function safeStorageSet(key, value) {
 // Initialize App on Window Load
 const $ = (id) => document.getElementById(id),
   esc = escapeHTML,
-  uid = () => crypto.randomUUID(),
   moneyFormat = new Intl.NumberFormat('es-ES', {
     style: 'currency',
     currency: 'EUR',
@@ -5312,7 +5156,6 @@ const $ = (id) => document.getElementById(id),
   dateLabel = (s) => formatDateDisplay(s),
   keyLabel = (k) =>
     new Date(k + '-01T12:00').toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }),
-  safeId = (s) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,140}$/.test(s),
   money = (n) => '<strong class="' + (n < 0 ? 'minus' : 'pos') + '">' + amt(n) + '</strong>',
   btn = (label, action, c = '') =>
     '<button type="button" class="act ' + c + '" onclick="app.' + action + '">' + label + '</button>',
@@ -5369,6 +5212,7 @@ const menu = [
     ['wealth', 'Patrimonio', 'gem'],
     ['insights', 'Asistente', 'lightbulb'],
     ['Sistema'],
+    ['history', 'Historial y revisión', 'list-check'],
     ['copies', 'Copias y papelera', 'clock-rotate-left'],
     ['settings', 'Ajustes', 'gear'],
   ],
@@ -5411,8 +5255,18 @@ Object.assign(FinanceApp.prototype, {
       if (e.key === 'Escape' && $('modal-container').querySelector('form')) this.closeModal();
     });
     $('persistence').onclick = () => {
-      if (this.dirty) this.switchTab('copies');
+      if (this.sync.conflict || this.dirty) this.switchTab('history');
     };
+    HistoryUI.install(this);
+    window.addEventListener('storage', (e) => {
+      if (
+        (e.key === Sync.key || e.key === null) &&
+        this.isVaultUnlocked() &&
+        !this.demo &&
+        Sync.token() !== this.sync.base
+      )
+        this.showConflict('La copia local ha cambiado en otra pestaña.');
+    });
     this.range = 6;
     this.partial = false;
     Versions.list()
@@ -5432,11 +5286,7 @@ Object.assign(FinanceApp.prototype, {
       }
     }, 30000);
   },
-  setupPlus() {
-    this.db.plus ??= Ledger.read();
-    this.p = this.db.plus;
-    this.ledgerEngine.clear();
-  },
+
   status(txt, err = false) {
     $('persistence').textContent = txt;
     $('persistence').className = err ? 'warn' : '';
@@ -5451,15 +5301,7 @@ Object.assign(FinanceApp.prototype, {
     this.renderAll();
     return this.saveData({ silent: true });
   },
-  paid(...args) {
-    return this.loansEngine.paid(...args);
-  },
-  done(...args) {
-    return this.ledgerEngine.done(...args);
-  },
-  state(...args) {
-    return this.ledgerEngine.state(...args);
-  },
+
   mark(id, n) {
     let t = this.db.loans.find((l) => l.id === id),
       i = this.getLoanSchedule(t).find((x) => x.number === n);
@@ -5475,30 +5317,11 @@ Object.assign(FinanceApp.prototype, {
     this.p.auto = !this.p.auto;
     this.commit();
   },
-  accountId(...args) {
-    return this.ledgerEngine.accountId(...args);
-  },
-  accountName(...args) {
-    return this.ledgerEngine.accountName(...args);
-  },
+
   accountsSelect(x = 'main') {
     return this.p.accounts.map((a) => opt(a.id, a.name, x)).join('');
   },
-  balances(...args) {
-    return this.ledgerEngine.balances(...args);
-  },
-  totalCash(...args) {
-    return this.ledgerEngine.totalCash(...args);
-  },
-  months(...args) {
-    return this.ledgerEngine.months(...args);
-  },
-  planned(...args) {
-    return this.forecastEngine.planned(...args);
-  },
-  plan(...args) {
-    return this.forecastEngine.plan(...args);
-  },
+
   paintPlus() {
     let k = this.activeTab;
     $('mobile-nav').value = k;
@@ -6214,6 +6037,7 @@ Object.assign(FinanceApp.prototype, {
   view_copies() {
     setTimeout(() => this.listVersions(), 0);
     return (
+      (this.sync.conflict ? HistoryUI.conflict(this) : '') +
       box(
         'Guardado y recuperación',
         note(
@@ -6257,13 +6081,30 @@ Object.assign(FinanceApp.prototype, {
     this.commit();
   },
   purge(i) {
-    if (confirm('¿Eliminar de la papelera? Las copias anteriores se conservan.')) {
+    if (
+      confirm(
+        '¿Eliminar de la papelera? Se vaciará la pila de deshacer. El historial y las copias anteriores se conservan.',
+      )
+    ) {
+      let id = this.p.trash[i].id;
+      this.db.revision++;
+      this.db.audit.unshift({
+        time: new Date().toISOString(),
+        action: 'Vaciado',
+        details: [{ op: 'Eliminación definitiva', label: 'Papelera', title: 'Movimiento', fields: [] }],
+      });
+      this.db.audit = this.db.audit.slice(0, 250);
       this.p.trash.splice(i, 1);
+      delete this.p.pending[id];
+      delete this.p.map[id];
+      this.beginJournal();
       this.commit();
     }
   },
   detach() {
     this.fileHandle = null;
+    this.sync.file = null;
+    if (this.sync.base === Sync.token()) this.sync.conflict = '';
     this.updateStorageStatus();
     this.commit();
   },
@@ -6297,7 +6138,7 @@ Object.assign(FinanceApp.prototype, {
     await this.listVersions();
   },
   async recover(k) {
-    let v = (await Versions.list()).find((x) => x.key === k);
+    let v = await Versions.get(k);
     if (v) this.downloadStringAsFile(v.data, 'Copia_' + k + '.vault');
   },
   async clearArchives() {

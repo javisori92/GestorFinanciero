@@ -77,6 +77,20 @@ class ForecastEngine {
     );
     const currentIndex = today.getFullYear() * 12 + today.getMonth();
     const dueItems = [];
+    const keyOf = (tx, key) =>
+      JSON.stringify([
+        key,
+        tx.recurrence,
+        tx.category,
+        tx.type,
+        this.ctx.accountId(tx),
+        this.ctx.normalizeConcept(tx.concept),
+      ]);
+    const scheduled = new Set(
+      this.ctx.db.transactions
+        .filter((t) => this.isRecurringTx(t))
+        .map((t) => keyOf(t, t.date.slice(0, 7))),
+    );
     this.getRecurringSeries(today, { includeFuture: true, includeLoans: false }).forEach((item) => {
       const [lastYear, lastMonth, lastDay] = item.lastDate.split('-').map(Number);
       const lastIndex = lastYear * 12 + (lastMonth - 1);
@@ -97,17 +111,7 @@ class ForecastEngine {
       let first = true;
       let guard = 0;
       while (dueISO <= horizonISO && guard++ < 6) {
-        if (
-          !this.ctx.db.transactions.some(
-            (t) =>
-              t.date.startsWith(dueISO.slice(0, 7)) &&
-              t.recurrence === item.recurrence &&
-              t.category === item.tx.category &&
-              t.type === item.type &&
-              this.ctx.accountId(t) === this.ctx.accountId(item.tx) &&
-              this.ctx.normalizeConcept(t.concept) === this.ctx.normalizeConcept(item.tx.concept),
-          )
-        )
+        if (!scheduled.has(keyOf(item.tx, dueISO.slice(0, 7))))
           dueItems.push({ ...item, dueISO, overdue: first && dueISO < todayISO });
         if (item.recurrence !== 'monthly') break;
         due = this.ctx.addMonthsClamped(dueISO, 1);
@@ -248,10 +252,13 @@ class ForecastEngine {
     );
   }
   planned() {
-    let arr = this.ctx.getAllTransactions().filter((t) => !this.ctx.done(t));
+    const index = this.ctx.ledgerEngine.index();
+    if (index.planned) return [...index.planned];
+    let arr = [...index.pending];
     for (let i of this.getRecurringDue(new Date(), 95))
       if (!i.isLoan) arr.push({ ...i.tx, date: i.dueISO, amount: i.amount, estimate: true });
-    return arr;
+    index.planned = arr;
+    return [...arr];
   }
   plan() {
     let k = this.ctx.localDateInputValue().slice(0, 7),

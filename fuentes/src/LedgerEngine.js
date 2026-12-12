@@ -10,11 +10,15 @@ class LedgerEngine {
     const day = this.ctx.localDateInputValue();
     if (this.cache?.day === day && this.cache.db === this.ctx.db) return this.cache;
     const entries = [],
+      pending = [],
       byMonth = new Map(),
       totals = new Map();
     const balances = new Map(this.ctx.p.accounts.map((a) => [a.id, a.opening]));
     for (const t of this.getAllTransactions()) {
-      if (!this.done(t, day)) continue;
+      if (!this.done(t, day)) {
+        pending.push(t);
+        continue;
+      }
       const k = t.date.slice(0, 7),
         value = cents(t.amount),
         id = this.accountId(t);
@@ -32,7 +36,7 @@ class LedgerEngine {
         balances.set(t.from, balances.get(t.from) - t.value);
         balances.set(t.to, balances.get(t.to) + t.value);
       }
-    return (this.cache = { day, db: this.ctx.db, entries, byMonth, totals, balances });
+    return (this.cache = { day, db: this.ctx.db, entries, pending, byMonth, totals, balances });
   }
   getTransactionsForMonth(key) {
     return [...(this.index().byMonth.get(key) || [])];

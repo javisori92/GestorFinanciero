@@ -1,0 +1,4 @@
+Chromium 133.0.6943.0
+{"n":10000,"index":4.4,"reports":0.2,"validation":10.9,"home":22.3,"list":33.5,"encrypt":73,"mb":5.18,"rows":100,"balance":1000000}
+{"n":50000,"index":17.7,"reports":0.1,"validation":40.6,"home":107,"list":45.7,"encrypt":343,"mb":26.22,"rows":100,"balance":5000000}
+{"n":100000,"index":44.5,"reports":0.1,"validation":70.1,"home":186.6,"list":47.4,"encrypt":614,"mb":52.52,"rows":100,"balance":10000000}

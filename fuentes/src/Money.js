@@ -9,6 +9,7 @@ class Money {
     return Money.decimal(v).toDecimalPlaces(places).toNumber();
   }
   static cents(v) {
+    if (typeof v === 'number' && Number.isSafeInteger(v * 100) && Math.abs(v) < 1e12) return v * 100;
     const c = Money.round(Money.decimal(v).times(100), 0);
     return Number.isSafeInteger(c) ? c : NaN;
   }

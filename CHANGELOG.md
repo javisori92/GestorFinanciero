@@ -18,6 +18,14 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Índice de operaciones confirmadas por mes y cuenta. Separación de gastos pendientes y realizados.
 - Compilación local de un único HTML, documentación del formato cifrado y 22 pruebas automatizadas.
 
+## 2.2 · Historial de operaciones y protección frente a conflictos
+
+- Registro cifrado de las últimas 250 operaciones y hasta 50 pasos de deshacer y rehacer en memoria. Atajos de teclado y vista de revisión.
+- Validación de identificadores, fechas, importes, cuentas, transferencias y saldos. Migración del modelo interno a la versión 3, con el contenedor cifrado en versión 2.
+- Comprobación de revisiones entre pestañas y huellas SHA-256 del archivo vinculado antes de guardar. Descarga de una copia independiente ante conflictos.
+- Almacenamiento en IndexedDB para cargas grandes, paginación de movimientos y pruebas de rendimiento.
+- 34 pruebas de lógica, con pruebas adicionales de sesiones, recuperación y cambios externos.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -25,3 +33,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | Original | `fd687932c07216cd76fca873cbdaa87a6e284610cc96d89fae2a0e17e41d4716` |
 | 2.0 | `65540b51b2c3afb9ec341159ac8bcc8547df389b4380a245542e372139dc64ef` |
 | 2.1 | `8627de26a2ae7a8e16c6726c2ecacde3f0065af4c0851ced6f3768dfd34daa4b` |
+| 2.2 | `72ea7037355055197245150d10b25f24aa7a95f54ffbd42ac7beded7000de41b` |

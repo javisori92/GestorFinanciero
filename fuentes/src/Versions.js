@@ -7,19 +7,34 @@ class Versions {
       r.onerror = no;
     });
     return new Promise((ok, no) => {
-      let t = db.transaction('v', mode),
-        s = t.objectStore('v'),
-        r = s.getAll();
-      r.onsuccess = () => fn(s, r.result);
-      t.oncomplete = () => {
-        db.close();
-        ok(r.result);
+      const tx = db.transaction('v', mode),
+        store = tx.objectStore('v'),
+        req = store.getAllKeys();
+      let result;
+      req.onsuccess = () => {
+        result = fn(
+          store,
+          req.result.map((key) => ({ key })),
+        );
       };
-      t.onabort = no;
-      t.onerror = no;
+      tx.oncomplete = () => {
+        db.close();
+        ok(result?.result);
+      };
+      tx.onabort = () => {
+        db.close();
+        no(tx.error);
+      };
     });
   }
-  static list() {
-    return this.run('readonly', () => {});
+  static async list() {
+    let rows;
+    await this.run('readonly', (s, a) => {
+      rows = a;
+    });
+    return rows;
+  }
+  static get(key) {
+    return this.run('readonly', (s) => s.get(key));
   }
 }

@@ -11,12 +11,16 @@ const order = [
   'CryptoVaultEngine',
   'Ledger',
   'Versions',
+  'Sync',
+  'Journal',
+  'FinanceCore',
   'FinanceApp',
+  'HistoryUI',
 ];
 const scripts = ['vendor/decimal.js', ...order.map((k) => 'src/' + k + '.js')]
   .map((file) => '<script>\n// ' + file + '\n' + read(file) + '\n</script>')
   .join('\n');
 fs.writeFileSync(
-  'Gestor_Financiero_2.1.html',
+  'Gestor_Financiero_2.2.html',
   read('plantilla.html').replace('<!--COMPONENTES-->', () => scripts),
 );

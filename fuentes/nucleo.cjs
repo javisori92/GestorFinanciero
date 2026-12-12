@@ -1,0 +1,23 @@
+// Adaptador para comprobar y reutilizar el núcleo sin navegador.
+const fs = require('node:fs'),
+  path = require('node:path'),
+  vm = require('node:vm');
+const files = [
+  'Money',
+  'LoanEngine',
+  'LedgerEngine',
+  'CreditEngine',
+  'ForecastEngine',
+  'CryptoVaultEngine',
+  'Ledger',
+  'Journal',
+  'FinanceCore',
+];
+const source = files
+  .map((name) => fs.readFileSync(path.join(__dirname, 'src', name + '.js'), 'utf8'))
+  .join('\n');
+module.exports = vm.compileFunction(
+  source +
+    ';return {FinanceCore,Money,LoanEngine,LedgerEngine,FinanceMath,PeriodReport,CryptoVaultEngine,shift,Journal,Integrity,Schema,VaultReader}',
+  ['Decimal'],
+)(require('./vendor/decimal.js'));

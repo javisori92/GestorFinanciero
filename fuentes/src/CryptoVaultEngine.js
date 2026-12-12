@@ -36,14 +36,18 @@ class CryptoVaultEngine {
     const plaintext = new TextEncoder().encode(JSON.stringify(dataObj));
     try {
       const encryptedBuffer = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
-      return JSON.stringify({
+      // Evita una matriz JS de millones de números al exportar una bóveda grande.
+      const header = JSON.stringify({
         version: 2,
         kdf: 'PBKDF2-HMAC-SHA-256',
         iterations,
         salt: Array.from(salt),
         iv: Array.from(iv),
-        ciphertext: Array.from(new Uint8Array(encryptedBuffer)),
       });
+      const bytes = new Uint8Array(encryptedBuffer),
+        chunks = [];
+      for (let i = 0; i < bytes.length; i += 65536) chunks.push(bytes.subarray(i, i + 65536).join(','));
+      return header.slice(0, -1) + ',"ciphertext":[' + chunks.join(',') + ']}';
     } finally {
       plaintext.fill(0);
     }
