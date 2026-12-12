@@ -1,4 +1,4 @@
-# Gestor Financiero 2.2
+# Gestor Financiero 2.3
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.2.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.3.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -37,7 +37,7 @@ Los simuladores usan periodos regulares y redondeo por cuota. El coste real pued
 - El sobre criptográfico sigue en la versión 2. El contenido tiene schemaVersion 3. Schema.migrate identifica archivos sin metadatos de esquema, prepara las estructuras ausentes y rechaza versiones posteriores desconocidas. La importación se hace en memoria. Vincular un archivo permite escribir en él al realizar un cambio. Guarda una copia independiente antes de migrar. Guardar de nuevo con 2.1 puede descartar audit, revision y schemaVersion.
 - Journal guarda los datos de las últimas 250 operaciones financieras dentro del contenido cifrado. El historial conserva referencias descriptivas e importes incluso después de vaciar la papelera. No constituye un registro inmutable. El JSON sin cifrar incluye el historial. Las contraseñas y notas completas quedan fuera de los detalles de auditoría.
 - Deshacer y rehacer conservan hasta 50 operaciones en memoria. Los atajos son Ctrl o Cmd con Z y Mayús Z. En cuadros de texto prevalece la edición del texto. No se revierten los cambios de contraseña, el borrado definitivo, el vaciado de la bóveda o los cambios de archivo.
-- Sync comprueba la copia local y el hash SHA-256 del archivo vinculado antes de escribir. Usa Web Locks donde está disponible. Con un conflicto, descarga tu rama, bloquea y elige qué archivo abrir. No hay fusión automática ni sincronización en red. No se detectan ediciones remotas que todavía no hayan llegado al archivo local. La comprobación de archivos no sustituye a un bloqueo transaccional entre equipos.
+- Sync comprueba la copia local y el hash SHA-256 del archivo vinculado antes de escribir. Usa Web Locks donde está disponible. Con un conflicto, descarga tu copia, cierra la bóveda y elige qué archivo abrir. No hay fusión automática ni sincronización en red. No se detectan ediciones remotas que todavía no hayan llegado al archivo local. La comprobación de archivos no sustituye a un bloqueo transaccional entre equipos.
 - Si la cadena cifrada supera dos millones de caracteres o no cabe en localStorage, se guarda en IndexedDB y se conserva una referencia local. El historial de versiones es independiente. El almacenamiento depende de los límites del navegador. La copia descargada es la vía para trasladar datos a otro equipo.
 - Integridad verifica identificadores, fechas, importes, cuentas, transferencias y coherencia de los saldos. Los avisos de clasificación o diferencias de cuotas requieren revisión. Los fallos estructurales impiden la escritura.
 
@@ -53,3 +53,9 @@ node rendimiento.cjs
 sesiones.cjs usa pestañas independientes del mismo contexto de Chromium. Las escrituras del archivo externo se simulan con un objeto en memoria. No hace falta ninguna bóveda personal.
 
 resultados.txt contiene una ejecución de rendimiento.cjs en milisegundos. Para cada tamaño se crean 60 meses de movimientos manuales deterministas, sin préstamos ni recurrencias. index mide la reconstrucción del índice y saldo. reports mide tres medias con el índice ya creado. validation comprueba la integridad. home y list miden la actualización síncrona de la interfaz y su distribución, sin esperar al repintado. Se usa la mediana de tres pasadas. list muestra la primera página de 100 registros. encrypt mide una serialización y cifrado con clave ya derivada, sin escritura en disco. mb es el tamaño del texto cifrado en MB decimales. Estos tiempos dependen del equipo y de los datos. No representan la apertura o el guardado completo.
+
+## Novedades de la versión 2.3
+
+Access.js gestiona la bienvenida, las contraseñas y los archivos recientes opcionales. Shell.js organiza las vistas, el menú de archivo y el bloqueo. Edita interfaz.css para ajustar la apariencia. Ejecuta node acceso.cjs tras compilar para probar el acceso con Playwright.
+
+Bloquear mantiene una copia cifrada en memoria para reanudar la sesión. Cerrar vuelve a la bienvenida y conserva la copia local. Si el navegador no permite vincular archivos, guarda un archivo actualizado antes de trasladarte a otro equipo. La copia local puede desaparecer si borras los datos del navegador.

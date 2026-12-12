@@ -30,21 +30,20 @@ class FinanceApp extends FinanceCore {
     this.charts = {};
   }
 
-  init() {
+  init(destination = null) {
+    this.events = new AbortController();
+    this.access = new Access(this);
     this.startPlus();
     const hasFSAPI = window.isSecureContext && 'showOpenFilePicker' in window;
-    document.getElementById('fs-api-badge').innerText = hasFSAPI
-      ? 'Acceso a archivos disponible'
-      : 'Modo compatible';
     document.getElementById('settings-fs-status').innerText = hasFSAPI
       ? 'Lectura y escritura de archivos compatibles'
       : 'Importación y exportación mediante archivos';
     this.syncMonthPicker();
-    document.addEventListener('click', (event) => {
+    this.listen(document, 'click', (event) => {
       const wrap = document.getElementById('global-month-picker-wrap');
       if (wrap && !wrap.contains(event.target)) this.closeMonthPicker();
     });
-    document.addEventListener('keydown', (event) => {
+    this.listen(document, 'keydown', (event) => {
       if (event.key === 'Escape') this.closeMonthPicker();
     });
     this.updateMonthBadgeDisplay();
@@ -52,19 +51,8 @@ class FinanceApp extends FinanceCore {
     this.updateLocalVaultButton();
     this.updateStorageStatus();
     this.updateHeaderControlsVisibility();
-    // Tras un bloqueo la página se recarga: se avisa del motivo y se empieza a vigilar la inactividad.
-    let lockNotice = null;
-    try {
-      lockNotice = sessionStorage.getItem('apple_vault_lock_notice');
-      sessionStorage.removeItem('apple_vault_lock_notice');
-    } catch (error) {
-      /* sin sessionStorage */
-    }
-    if (lockNotice)
-      this.showToast(
-        lockNotice === 'inactivity' ? 'Bóveda bloqueada por inactividad.' : 'Bóveda bloqueada.',
-        'info',
-      );
+    if (destination) this.access.unlock(destination);
+    else this.access.welcome();
     this.startAutoLockWatch();
   }
 
@@ -99,28 +87,10 @@ class FinanceApp extends FinanceCore {
     }
   }
 
-  updateLocalVaultButton() {
-    const button = document.getElementById('open-local-vault-btn');
-    if (!button) return;
-    const available = Boolean(safeStorageGet('apple_vault_encrypted_v2'));
-    button.classList.toggle('hidden', !available);
-    button.classList.toggle('flex', available);
-  }
-
+  updateLocalVaultButton() {}
   updateStorageStatus() {
-    const status = document.getElementById('sidebar-file-status');
-    const syncText = document.getElementById('sync-text');
-    if (status) {
-      const label = this.isVaultUnlocked() ? 'Bóveda desbloqueada' : 'Bóveda bloqueada';
-      status.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${this.isVaultUnlocked() ? 'bg-apple-green' : 'bg-gray-500'}"></span> ${label}`;
-    }
-    if (syncText && !this.fileHandle) {
-      syncText.textContent = safeStorageGet('apple_vault_encrypted_v2')
-        ? 'Copia local cifrada'
-        : 'Sin guardar';
-    }
+    Shell.file(this);
   }
-
   applyTheme() {
     const savedTheme = safeStorageGet('apple_vault_theme');
     if (savedTheme !== 'dark') document.documentElement.classList.remove('dark');
@@ -143,7 +113,7 @@ class FinanceApp extends FinanceCore {
     );
     this.applyTheme();
     // Los gráficos fijan sus colores al dibujarse: se redibujan para que sigan el tema nuevo.
-    if (this.db) this.renderAll();
+    if (this.isVaultUnlocked()) this.renderAll();
   }
 
   // Colores de los textos y ejes de los gráficos según el tema actual (día o noche).
@@ -228,6 +198,7 @@ class FinanceApp extends FinanceCore {
       const decryptedData = await CryptoVaultEngine.decrypt(fileContent, password);
       const incoming = this.normalizeVaultData(decryptedData);
       Integrity.check(incoming);
+      if (!local && this.access.source?.kind === 'file') incoming.vaultName = this.access.source.name;
       if (!local && this.sync.base) {
         const previous = await Sync.read(this.sync.base);
         if (previous && previous !== fileContent) {
@@ -236,16 +207,16 @@ class FinanceApp extends FinanceCore {
             old = await CryptoVaultEngine.decrypt(previous, password);
           } catch {}
           if (
-            old?.plus?.id === incoming.plus.id &&
-            (old.revision || 0) >= incoming.revision &&
-            JSON.stringify(old) !== JSON.stringify(decryptedData)
+            old?.plus?.id !== incoming.plus.id ||
+            ((old.revision || 0) >= incoming.revision &&
+              JSON.stringify(old) !== JSON.stringify(decryptedData))
           ) {
             if (
               !confirm(
-                'La copia local tiene una revisión igual o posterior con datos distintos. ¿Importar este archivo y archivar la copia local?',
+                'La copia local pertenece a otra bóveda o contiene una revisión igual o posterior con datos distintos. ¿Importar este archivo y archivar la copia local?',
               )
             ) {
-              $('vault-password-input').value = '';
+              if ($('vault-password-input')) $('vault-password-input').value = '';
               return false;
             }
             await this.archive(previous);
@@ -263,20 +234,20 @@ class FinanceApp extends FinanceCore {
       this.updateMonthBadgeDisplay();
       this.fileHandle = null; // Assign a file handle only after successful decryption.
       await this.prepareEncryptionKey(password); // Upgrade older vaults to the current KDF on next save.
-      document.getElementById('vault-password-input').value = '';
+      if ($('vault-password-input')) $('vault-password-input').value = '';
       password = '';
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('app-container').classList.remove('hidden');
       this.updateStorageStatus();
       this.updateLocalVaultButton();
-      this.showToast('Bóveda abierta correctamente', 'success');
+      this.registerActivity();
       this.renderAll();
       // Keep an encrypted local recovery copy; plaintext is never persisted.
       if (!local) await this.saveData({ silent: true, skipFile: true });
       else this.status('Copia local cifrada · revisión ' + this.db.revision);
       return true;
     } catch (err) {
-      document.getElementById('vault-password-input').value = '';
+      if ($('vault-password-input')) $('vault-password-input').value = '';
       password = '';
       this.cryptoKey = null;
       this.vaultSalt = null;
@@ -287,155 +258,19 @@ class FinanceApp extends FinanceCore {
       this.ledgerEngine.clear();
       $('app-container').classList.add('hidden');
       $('lock-screen').classList.remove('hidden');
-      this.showToast(err.message || 'No se pudo abrir la bóveda.', 'error');
+      this.access.error(err.message || 'No se pudo abrir la bóveda.');
       return false;
     }
   }
 
-  async openVaultFromFile() {
-    const base = Sync.token();
-    if (
-      safeStorageGet('apple_vault_encrypted_v2') &&
-      !this.isVaultUnlocked() &&
-      !confirm(
-        'Abrir otro archivo reemplazará la copia cifrada local de este navegador por la bóveda que estás importando. Si necesitas conservar ambas, exporta antes una copia independiente. ¿Continuar?',
-      )
-    )
-      return;
-    let password = document.getElementById('vault-password-input').value;
-    if (!password) {
-      this.showToast('Introduce la contraseña de la bóveda.', 'error');
-      return;
-    }
-    try {
-      let fileText = '';
-      let pendingHandle = null;
-      if (window.isSecureContext && 'showOpenFilePicker' in window) {
-        [pendingHandle] = await window.showOpenFilePicker({
-          types: [
-            {
-              description: 'Archivo de bóveda cifrada',
-              accept: { 'application/json': ['.vault', '.enc', '.json'] },
-            },
-          ],
-          multiple: false,
-        });
-        fileText = await (await pendingHandle.getFile()).text();
-      } else {
-        fileText = await new Promise((resolve, reject) => {
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.accept = '.vault,.enc,.json,application/json';
-          input.onchange = async () => {
-            const file = input.files && input.files[0];
-            if (!file) return reject(new Error('No se seleccionó ningún archivo.'));
-            try {
-              resolve(await file.text());
-            } catch (e) {
-              reject(e);
-            }
-          };
-          input.click();
-        });
-      }
-      const opened = await this.unlockVaultWithFile(fileText, password, false, base);
-      password = '';
-      if (!opened) return;
-      if (
-        pendingHandle &&
-        confirm(
-          '¿Vincular este archivo y actualizarlo con cada cambio? Pulsa Cancelar para trabajar solo con una copia local y conservar intacto el original.',
-        )
-      ) {
-        this.sync.file = await Sync.hash(fileText);
-        this.fileHandle = pendingHandle;
-        $('sync-text').textContent = pendingHandle.name;
-        if (!this.sync.conflict) this.status('Archivo vinculado · ' + pendingHandle.name);
-      } else {
-        document.getElementById('sync-text').textContent = 'Copia local cifrada';
-        this.showToast(
-          'Archivo importado. Los cambios se guardarán localmente cifrados; exporta una copia para guardarla fuera.',
-          'info',
-        );
-      }
-      this.updateStorageStatus();
-    } catch (e) {
-      password = '';
-      document.getElementById('vault-password-input').value = '';
-      if (e.name !== 'AbortError') this.showToast('Error al abrir el archivo: ' + e.message, 'error');
-    }
-  }
-
-  async unlockVault() {
-    if (safeStorageGet('apple_vault_encrypted_v2')) return this.openLocalVault();
-    return this.openVaultFromFile();
-  }
-
-  async openLocalVault() {
-    let password = document.getElementById('vault-password-input').value;
-    if (!password) {
-      this.showToast('Introduce la contraseña de la bóveda.', 'error');
-      return;
-    }
-    const token = Sync.token();
-    let encrypted;
-    try {
-      encrypted = await Sync.read(token);
-    } catch (e) {
-      this.showToast(e.message, 'error');
-      return;
-    }
-    if (!encrypted) {
-      this.showToast('No existe ninguna bóveda local cifrada.', 'error');
-      this.updateLocalVaultButton();
-      return;
-    }
-    const opened = await this.unlockVaultWithFile(encrypted, password, true, token);
-    password = '';
-    if (opened) {
-      this.fileHandle = null;
-      document.getElementById('sync-text').textContent = 'Copia local cifrada';
-      this.updateStorageStatus();
-    }
-  }
-
-  async createNewVaultModal() {
-    if (
-      safeStorageGet('apple_vault_encrypted_v2') &&
-      !confirm(
-        'Ya existe una bóveda cifrada local. Crear otra sustituirá esa copia local. Exporta primero la bóveda existente si necesitas conservarla. ¿Crear la nueva bóveda?',
-      )
-    )
-      return;
-    let password = document.getElementById('vault-password-input').value;
-    const passwordError = this.validateNewPassword(password);
-    if (passwordError) {
-      this.showToast(passwordError, 'error');
-      return;
-    }
-    this.fileHandle = null;
-    this.sync.reset();
-    this.db = this.getEmptyDefaultDB();
-    this.beginJournal();
-    await this.prepareEncryptionKey(password);
-    password = '';
-    document.getElementById('vault-password-input').value = '';
-    document.getElementById('lock-screen').classList.add('hidden');
-    document.getElementById('app-container').classList.remove('hidden');
-    this.updateStorageStatus();
-    this.showToast('Bóveda creada. Preparando el guardado…', 'info');
-    this.renderAll();
-    await this.saveData({ silent: true });
-  }
-
   async loadDemoData() {
     if (this.isVaultUnlocked()) {
-      if (!confirm('La demo se abrirá tras bloquear la sesión. ¿Continuar?')) return;
-      sessionStorage.setItem('demoNext', '1');
-      return this.lockVault();
+      if (confirm('Se cerrará esta sesión para abrir la demo. ¿Continuar?'))
+        return this.lockVault({ reason: 'demo' });
+      return;
     }
     this.demo = true;
-    $('vault-password-input').value = '';
+    if ($('vault-password-input')) $('vault-password-input').value = '';
     await this.prepareEncryptionKey(crypto.randomUUID());
     this.db = this.generateDemoDataset();
     document.getElementById('lock-screen').classList.add('hidden');
@@ -456,105 +291,6 @@ class FinanceApp extends FinanceCore {
     this.status('Demo · sin guardar');
     return;
   }
-  // Bloquea la sesión: espera los guardados pendientes (con la clave aún en memoria), borra claves, datos y
-  // lo pintado en pantalla, y recarga la página para que no quede nada descifrado en la memoria ni en el DOM.
-  async lockVault({ reason = 'manual' } = {}) {
-    if (this._locking) return;
-    this._locking = true;
-    if (reason === 'inactivity') {
-      document.getElementById('editor').close();
-      document.body.style.visibility = 'hidden';
-    }
-    try {
-      // Un guardado pendiente se queda sin clave si se bloquea antes de que termine; se espera a que se vacíe la cola.
-      try {
-        await this.saveQueue;
-        if (this.dirty && !(await this.saveData())) {
-          if (reason === 'inactivity' && this.sync.conflict) {
-            const emergency = await CryptoVaultEngine.encrypt(this.db, null, {
-              key: this.cryptoKey,
-              salt: this.vaultSalt,
-            });
-            await this.archive(emergency);
-          }
-          if (reason === 'manual' && !confirm('Hay cambios sin guardar. ¿Bloquear y descartarlos?'))
-            return;
-        }
-      } catch (error) {
-        /* los errores de guardado ya se notificaron al usuario */
-      }
-
-      this.p = null;
-      this.journal = null;
-      this.sync.reset();
-      this.ledgerEngine.clear();
-      $('editor').replaceChildren();
-      this.dirty = false;
-      document.getElementById('tab-plus').replaceChildren();
-      document.getElementById('editor').close();
-      this.cryptoKey = null;
-      this.vaultSalt = null;
-      this.fileHandle = null;
-      Object.values(this.charts || {}).forEach((chart) => {
-        try {
-          if (chart && typeof chart.destroy === 'function') chart.destroy();
-        } catch (e) {
-          /* limpieza defensiva */
-        }
-      });
-      this.charts = {};
-      this._lastValuation = null;
-      this.recurringDueItems = [];
-      this.expandedLoans = new Set();
-      this.expandedCategoryExpenses = new Set();
-      this._loanTxCache = null;
-      this.categoryExpenseRows = [];
-      this._categoryTrendSignature = null;
-      this.categoryTrendId = undefined;
-      this._settleLoanId = null;
-      this.db = this.getEmptyDefaultDB();
-      document.getElementById('app-container').classList.add('hidden');
-      document.getElementById('lock-screen').classList.remove('hidden');
-      document.getElementById('vault-password-input').value = '';
-      const newPasswordInput = document.getElementById('new-pass-input');
-      if (newPasswordInput) newPasswordInput.value = '';
-      this.wipeRenderedData();
-      this.updateLocalVaultButton();
-      this.updateStorageStatus();
-      try {
-        sessionStorage.setItem('apple_vault_lock_notice', reason);
-      } catch (error) {
-        /* sin sessionStorage: solo se pierde el aviso */
-      }
-      window.location.reload();
-    } finally {
-      this._locking = false;
-      document.body.style.visibility = '';
-    }
-  }
-
-  // Vacía lo que se pintó con datos financieros (tablas, listas, gráficos, formularios y ventanas).
-  // La recarga que sigue al bloqueo lo borra todo; esto cubre el instante previo y el caso de que no se produzca.
-  wipeRenderedData() {
-    document
-      .querySelectorAll(
-        'tbody, tfoot, [id$="-list"], [id$="-grid"], #modal-container, #lv-result, #lv-sim-result, #analysis-loans-summary',
-      )
-      .forEach((element) => {
-        element.innerHTML = '';
-      });
-    document.querySelectorAll('canvas').forEach((canvas) => {
-      canvas.width = canvas.width;
-    });
-    document.querySelectorAll('input, textarea').forEach((field) => {
-      if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
-      else field.value = '';
-    });
-    document.querySelectorAll('select').forEach((select) => {
-      select.selectedIndex = 0;
-    });
-  }
-
   // ---------- Bloqueo automático por inactividad ----------
   getAutoLockMinutes() {
     const stored = safeStorageGet('apple_vault_autolock_minutes');
@@ -588,13 +324,13 @@ class FinanceApp extends FinanceCore {
     if (select) select.value = String(this.getAutoLockMinutes());
     this._lastActivity = Date.now();
     ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'].forEach((type) => {
-      document.addEventListener(type, () => this.registerActivity(), { passive: true, capture: true });
+      this.listen(document, type, () => this.registerActivity(), { passive: true, capture: true });
     });
     // Con la pestaña en segundo plano los temporizadores se frenan: se comprueba al volver.
-    document.addEventListener('visibilitychange', () => {
+    this.listen(document, 'visibilitychange', () => {
       if (document.visibilityState === 'visible') this.checkAutoLock();
     });
-    window.addEventListener('focus', () => this.checkAutoLock());
+    this.listen(window, 'focus', () => this.checkAutoLock());
     this._autoLockTimer = setInterval(() => this.checkAutoLock(), 5000);
   }
 
@@ -642,14 +378,19 @@ class FinanceApp extends FinanceCore {
         return;
       await this.saveQueue;
       if (!this.isVaultUnlocked() || this.sync.conflict) return;
+      const previousName = this.db.vaultName;
+      this.db.vaultName = handle.name;
       const previous = this.fileHandle,
         baseline = this.sync.file;
       this.fileHandle = handle;
       this.sync.file = original;
       if (await this.saveData({ silent: true })) {
-        $('sync-text').textContent = handle.name;
+        this.vaultName = handle.name;
+        Shell.file(this);
+        await RecentVaults.remember(this);
         this.showToast('Archivo cifrado guardado y vinculado.', 'success');
       } else if (!same) {
+        this.db.vaultName = previousName;
         this.fileHandle = previous;
         this.sync.file = baseline;
         this.rev++;
@@ -816,20 +557,6 @@ class FinanceApp extends FinanceCore {
     return db;
   }
 
-  toggleNavGroup(groupName) {
-    const toggle = document.getElementById(`nav-group-${groupName}-toggle`);
-    const submenu = document.getElementById(`nav-group-${groupName}`);
-    if (!toggle || !submenu) return;
-    const willOpen = toggle.getAttribute('aria-expanded') !== 'true';
-    toggle.setAttribute('aria-expanded', String(willOpen));
-    submenu.hidden = !willOpen;
-    const chevron = toggle.querySelector('.nav-group-chevron');
-    if (chevron) {
-      chevron.classList.toggle('fa-chevron-down', willOpen);
-      chevron.classList.toggle('fa-chevron-right', !willOpen);
-    }
-  }
-
   switchTab(tabName) {
     this.activeTab = tabName;
     document.getElementById('main-viewport').scrollTop = 0;
@@ -850,50 +577,6 @@ class FinanceApp extends FinanceCore {
 
     const navBtn = document.getElementById(`nav-${tabName}`);
     if (navBtn) navBtn.classList.add('bg-white/15', 'text-white', 'shadow-md');
-
-    const parentGroup = {
-      transactions: 'management',
-      categories: 'management',
-      loans: 'management',
-      'loan-valuator': 'management',
-      analysis: 'analysis',
-      'monthly-summary': 'analysis',
-      'category-expenses': 'analysis',
-      insights: 'analysis',
-      settings: 'system',
-    }[tabName];
-    // Al abrir una sección de un grupo se despliega ese grupo y se pliegan los demás.
-    // El Resumen del mes no pertenece a ningún grupo: no modifica el estado de los desplegables.
-    if (parentGroup) {
-      ['management', 'analysis', 'system'].forEach((groupName) => {
-        const toggle = document.getElementById(`nav-group-${groupName}-toggle`);
-        const submenu = document.getElementById(`nav-group-${groupName}`);
-        if (!toggle || !submenu) return;
-        const shouldOpen = groupName === parentGroup;
-        toggle.setAttribute('aria-expanded', String(shouldOpen));
-        submenu.hidden = !shouldOpen;
-        const chevron = toggle.querySelector('.nav-group-chevron');
-        if (chevron) {
-          chevron.classList.toggle('fa-chevron-down', shouldOpen);
-          chevron.classList.toggle('fa-chevron-right', !shouldOpen);
-        }
-      });
-    }
-
-    const titles = {
-      ...PAGES,
-      dashboard: 'Resumen del mes',
-      transactions: 'Movimientos',
-      categories: 'Categorías y Presupuestos',
-      'monthly-summary': 'Resumen Mensual',
-      loans: 'Préstamos y Financiación',
-      'loan-valuator': 'Valorar una Financiación',
-      'category-expenses': 'Gastos por Categoría',
-      analysis: 'Análisis Mensual y Comparativas',
-      insights: 'Asistente Financiero Inteligente',
-      settings: 'Ajustes y Seguridad',
-    };
-    document.getElementById('page-title').innerText = titles[tabName] || 'Gestor Financiero 2.2';
 
     this.renderAll();
   }
@@ -5220,45 +4903,22 @@ const menu = [
 
 Object.assign(FinanceApp.prototype, {
   startPlus() {
-    $('sections').innerHTML = menu
-      .map(([k, t, i]) =>
-        t
-          ? '<button class="nav-btn" id="nav-' +
-            k +
-            '" onclick="app.switchTab(\'' +
-            k +
-            '\')"><i class="fa-solid fa-' +
-            i +
-            '"></i>' +
-            t +
-            '</button>'
-          : '<small>' + k + '</small>',
-      )
-      .join('');
-    $('nav-home').classList.add('shadow-md');
-    $('sections').insertAdjacentHTML(
-      'beforebegin',
-      '<select id="mobile-nav" aria-label="Secciones" onchange="app.switchTab(this.value)">' +
-        menu
-          .map(([k, t]) => (t ? opt(k, t, 'home') : '<option disabled>' + k.toUpperCase() + '</option>'))
-          .join('') +
-        '</select>',
-    );
+    Shell.nav(this);
     $('main-viewport').before(Object.assign(document.createElement('div'), { id: 'persistence' }));
-    window.addEventListener('beforeunload', (e) => {
+    this.listen(window, 'beforeunload', (e) => {
       if (this.dirty) {
         e.preventDefault();
         e.returnValue = '';
       }
     });
-    document.addEventListener('keydown', (e) => {
+    this.listen(document, 'keydown', (e) => {
       if (e.key === 'Escape' && $('modal-container').querySelector('form')) this.closeModal();
     });
     $('persistence').onclick = () => {
       if (this.sync.conflict || this.dirty) this.switchTab('history');
     };
     HistoryUI.install(this);
-    window.addEventListener('storage', (e) => {
+    this.listen(window, 'storage', (e) => {
       if (
         (e.key === Sync.key || e.key === null) &&
         this.isVaultUnlocked() &&
@@ -5269,17 +4929,8 @@ Object.assign(FinanceApp.prototype, {
     });
     this.range = 6;
     this.partial = false;
-    Versions.list()
-      .then((a) => {
-        if (a.length)
-          $('vault-auth-forms').insertAdjacentHTML(
-            'beforeend',
-            '<button type="button" class="text-xs mt-3 text-blue-200" onclick="app.lockedCopies()">Recuperar copia cifrada</button>',
-          );
-      })
-      .catch(() => {});
     this.lastDay = this.localDateInputValue();
-    setInterval(() => {
+    this.dayTimer = setInterval(() => {
       if (this.isVaultUnlocked() && today() !== this.lastDay) {
         this.lastDay = today();
         this.renderAll();
@@ -5324,11 +4975,11 @@ Object.assign(FinanceApp.prototype, {
 
   paintPlus() {
     let k = this.activeTab;
-    $('mobile-nav').value = k;
+    Shell.active(this);
     let root = $('tab-plus'),
       fn = this['view_' + k];
     root.classList.toggle('hidden', !fn);
-    $('page-title').textContent = PAGES[k] || 'Inicio';
+
     if (!fn) return false;
     root.innerHTML = fn.call(this);
     return true;
@@ -6103,6 +5754,7 @@ Object.assign(FinanceApp.prototype, {
   },
   detach() {
     this.fileHandle = null;
+    this.vaultName = 'Copia local';
     this.sync.file = null;
     if (this.sync.base === Sync.token()) this.sync.conflict = '';
     this.updateStorageStatus();
@@ -6151,10 +5803,7 @@ Object.assign(FinanceApp.prototype, {
 
 let app;
 window.onload = function () {
+  appTemplate = $('app-container').cloneNode(true);
   app = new FinanceApp();
   app.init();
-  if (sessionStorage.getItem('demoNext')) {
-    sessionStorage.removeItem('demoNext');
-    app.loadDemoData();
-  }
 };

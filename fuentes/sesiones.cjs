@@ -6,24 +6,32 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.2.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.3.html')).href;
   async function session() {
     let p = await context.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
     p.on('dialog', (d) => d.accept());
     p.setDefaultTimeout(5000);
+    await p.addInitScript(() => {
+      delete window.showSaveFilePicker;
+      delete window.showOpenFilePicker;
+    });
     await p.goto(url);
     return p;
   }
   let a = await session();
   const password = 'Prueba aislada con dos sesiones';
   const open = async (p) => {
-    await p.fill('#vault-password-input', password);
     await p.click('#open-local-vault-btn');
+    await p.fill('#vault-password-input', password);
+    await p.click('#submit-entry');
     await p.waitForSelector('#nav-home');
   };
+  await a.getByText('Crear nueva bóveda').click();
+  await a.fill('#new-name', 'Ejemplo');
   await a.fill('#vault-password-input', password);
-  await a.click('button[onclick="app.createNewVaultModal()"]');
+  await a.fill('#pass-repeat', password);
+  await a.click('#submit-entry');
   await a.waitForSelector('#nav-home');
   await a.evaluate(() => app.saveQueue);
   const add = async (p, id) =>
@@ -58,7 +66,7 @@ const assert = require('node:assert/strict');
     await a.evaluate(() => [app.p.trash.length, app.db.transactions.length, app.db.audit.length]),
     [0, 1, 5],
   );
-  await a.click('#nav-history');
+  await a.evaluate(() => app.switchTab('history'));
   await a.waitForSelector('.record');
   console.log('OK: edición, papelera, deshacer, rehacer y registro');
   const c = await session();
@@ -67,7 +75,7 @@ const assert = require('node:assert/strict');
   assert(await add(a, 'b'));
   assert.equal(await add(c, 'c'), false);
   assert(await c.evaluate(() => !!app.sync.conflict));
-  await c.click('#nav-history');
+  await c.evaluate(() => app.switchTab('history'));
   assert((await c.innerText('#tab-plus')).includes('Guardado en pausa'));
   const d = await session();
   await open(d);

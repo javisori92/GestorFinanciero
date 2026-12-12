@@ -109,7 +109,7 @@ class HistoryUI {
           ' Se ha detenido la escritura. Descarga una copia de tus cambios con otro nombre y vuelve a abrir la versión que quieras conservar. No se combinan versiones automáticamente.',
       ) +
         btn('Descargar mis cambios', 'exportBranch()', 'primary') +
-        btn('Bloquear y volver al inicio', 'lockVault()'),
+        btn('Cerrar y volver al inicio', 'closeVault()'),
     );
   }
   static install(app) {
@@ -119,7 +119,7 @@ class HistoryUI {
     );
     $('journalControls').prepend($('persistence'));
     this.refresh(app);
-    document.addEventListener('keydown', (e) => {
+    app.listen(document, 'keydown', (e) => {
       if (
         !app.isVaultUnlocked() ||
         e.altKey ||

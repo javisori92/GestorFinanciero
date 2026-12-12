@@ -349,6 +349,7 @@ class VaultReader {
     const referenceRates = this.ctx.sanitizeReferenceRates(raw.settings && raw.settings.referenceRates);
     return {
       schemaVersion: Schema.version,
+      vaultName: typeof raw.vaultName === 'string' ? raw.vaultName.slice(0, 200) : '',
       revision: raw.revision,
       audit: raw.audit.slice(0, 250),
       plus: Ledger.read(raw.plus),

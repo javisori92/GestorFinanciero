@@ -7,6 +7,7 @@ class VaultStore {
     if (!old || this.ctx.demo) return;
     try {
       await Versions.run('readwrite', (s, a) => {
+        if (a.at(-1)?.data === old) return;
         let k = Math.max(Date.now(), (a.at(-1)?.key || 0) + 1);
 
         s.put({ key: k, data: old });

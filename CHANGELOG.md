@@ -26,6 +26,14 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Almacenamiento en IndexedDB para cargas grandes, paginación de movimientos y pruebas de rendimiento.
 - 34 pruebas de lógica, con pruebas adicionales de sesiones, recuperación y cambios externos.
 
+## 2.3 · Apertura de bóvedas y navegación renovada
+
+- Selección del archivo antes de pedir la contraseña. Creación con nombre, confirmación y medidor de seguridad. Aviso de mayúsculas y errores en pantalla.
+- Inicio con acceso a la demo, copia local, recuperación y ajustes. Archivos recientes opcionales en navegadores compatibles.
+- Elección entre vincular el archivo o trabajar con una copia local. Protección ante la sustitución de copias distintas.
+- Bloqueo manual o por inactividad con retorno a la vista anterior. Acciones separadas para cerrar y cambiar de bóveda.
+- Nueva identidad visual, menú por áreas, navegación secundaria y barra inferior en móviles. Pruebas de acceso y reapertura.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -34,3 +42,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.0 | `65540b51b2c3afb9ec341159ac8bcc8547df389b4380a245542e372139dc64ef` |
 | 2.1 | `8627de26a2ae7a8e16c6726c2ecacde3f0065af4c0851ced6f3768dfd34daa4b` |
 | 2.2 | `72ea7037355055197245150d10b25f24aa7a95f54ffbd42ac7beded7000de41b` |
+| 2.3 | `05a4bca5edb25a0c3a7eb447ff780f3c12cf1c3777261912575003c00c25842b` |
