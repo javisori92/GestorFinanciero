@@ -1,4 +1,4 @@
-# Gestor Financiero 2.5
+# Gestor Financiero 2.6
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.5.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.6.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -85,3 +85,23 @@ En Filtros + puedes guardar combinaciones y crear reglas por texto del concepto.
 Los campos plus.tags, plus.checked, plus.receipts, plus.favorites y plus.rules se guardan en la bóveda cifrada. Solo se admite un justificante PDF, JPEG o PNG por movimiento, hasta 1 MB individual y aproximadamente 4,5 MB en conjunto antes de codificar. Los adjuntos pueden agotar el espacio disponible del navegador. La descarga del justificante queda sin cifrar. Las copias anteriores pueden conservar elementos eliminados.
 
 Conserva una copia al migrar. Guardar desde versiones anteriores a la 2.5 puede eliminar estos campos nuevos. Las preferencias de presentación se guardan en el navegador. El botón del ojo solo oculta la vista. Bloquea la bóveda cuando te ausentes.
+
+## Versión 2.6
+
+Ejecuta `node importacion.cjs` y `node lotes.cjs` tras compilar, con Playwright y Chromium. El segundo genera 10.000 movimientos ficticios en un contexto aislado y comprueba el saldo y el deshacer. Statement.js procesa CSV, TSV y libros .xlsx. ImportUI.js se encarga de la asignación de columnas, el cotejo, la revisión y el registro en un único lote.
+
+### Cómo importar
+
+1. En Movimientos, pulsa Importar y abre un archivo de una sola cuenta en euros. Comprueba la cuenta de destino. El gestor no se conecta al banco.
+2. Elige la hoja o el separador. Indica la fila en la que empieza la tabla y si contiene encabezados. Se muestran hasta 61 filas iniciales no vacías para elegir el comienzo.
+3. Verifica fecha, concepto e importe. Para importes sin signo puedes asignar el tipo. Para debe y haber, utiliza la opción de cargos y abonos separados. Las fechas ISO se interpretan directamente. Para otras fechas numéricas, comprueba el orden del mes y el día.
+4. Revisa los totales y el signo de las operaciones. Un separador único seguido de tres cifras exige indicar explícitamente el formato decimal. En caso de error, vuelve a la asignación o corrige el archivo y ábrelo de nuevo.
+5. La categoría de origen tiene prioridad si coincide con una categoría del mismo tipo. Después se aplica la regla local más específica. Puedes cambiar cualquier propuesta. La categoría Sin clasificar solo se crea al confirmar si se necesita.
+6. Los posibles duplicados se dejan sin marcar y las filas erróneas quedan excluidas. El cotejo compara cuenta, fecha, concepto normalizado, tipo e importe. Una operación con distinta fecha o concepto puede pasar inadvertida. Revisa especialmente transferencias internas, cuotas, pagos pendientes y compras idénticas. El asistente crea movimientos independientes, sin vincularlos a préstamos ni crear transferencias.
+7. Si lo deseas, marca como conciliados los movimientos hasta hoy. Confirma la selección de todas las páginas. El historial registra la importación como una sola acción. Puedes deshacerla durante la sesión. Exporta una copia actualizada si el navegador no permite la escritura directa.
+
+### Compatibilidad
+
+Máximo de 8 MB de entrada, 10.000 movimientos por lote y 128 columnas. Se admiten CSV y TSV de texto con coma, punto y coma, tabulador o barra vertical. Se reconoce UTF-8 y se recurre a Windows-1252 si falla la decodificación. También se admite UTF-16 con marca de orden de bytes.
+
+Los libros .xlsx deben estar sin contraseña. La lectura utiliza DOMParser y DecompressionStream del navegador, con límites de tamaño descomprimido y comprobación CRC. Las fórmulas en columnas asignadas no se evalúan y la fila se excluye. Si tienes un archivo .xls antiguo, un libro protegido o fórmulas, exporta una copia de valores en CSV. No hay conversión de divisas. En ausencia de columna de moneda se presuponen euros.

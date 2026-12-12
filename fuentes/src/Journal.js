@@ -43,7 +43,7 @@ class Journal {
     out.set('auto:', { json: JSON.stringify(db.plus.auto) });
     return out;
   }
-  capture(db) {
+  capture(db, action = 'Editar') {
     const next = this.snapshot(db),
       diff = [];
     for (const [key, a] of this.base) {
@@ -56,7 +56,7 @@ class Journal {
     this.future = [];
     this.past.push(diff);
     if (this.past.length > 50) this.past.shift();
-    this.log(db, diff, 'Editar');
+    this.log(db, diff, action);
     return true;
   }
   log(db, diff, action) {
@@ -108,20 +108,27 @@ class Journal {
       batch = from.at(-1);
     if (!batch) return false;
     const target = redo ? 'b' : 'a',
-      insert = [];
+      insert = [],
+      removals = new Map();
     for (const change of batch) {
       const [k, id] = change.key.split(':'),
         v = change[target],
         value = v ? JSON.parse(v.json) : null;
       if (Object.hasOwn(collections, k)) {
-        const list = owner(db, k)[k],
-          i = list.findIndex((x) => x.id === id);
-        if (i >= 0) list.splice(i, 1);
+        const list = owner(db, k)[k];
+        if (!removals.has(list)) removals.set(list, new Set());
+        removals.get(list).add(id);
         if (v) insert.push({ list, index: v.index, value });
       } else if (k === 'settings') db.settings = value;
       else if (k === 'auto') db.plus.auto = value;
       else if (v) db.plus[k][id] = value;
       else delete db.plus[k][id];
+    }
+    // Una sola pasada por colección, incluso al deshacer miles de altas.
+    for (const [list, ids] of removals) {
+      let n = 0;
+      for (const row of list) if (!ids.has(row.id)) list[n++] = row;
+      list.length = n;
     }
     for (const { list, index, value } of insert.sort((a, b) => a.index - b.index))
       list.splice(index, 0, value);

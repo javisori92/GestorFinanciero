@@ -1,10 +1,16 @@
-# Gestor Financiero 2.5
+# Gestor Financiero 2.6
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
 
 ## Tus archivos
 
 Guarda tu archivo `.vault` fuera del repositorio. Antes de cambiar de versión, conserva una copia independiente. Si trabajas con una copia del navegador, guarda un archivo actualizado para llevar tus cambios a otro dispositivo. Nunca publiques exportaciones de tus movimientos ni contraseñas.
+
+## Importar extractos en la 2.6
+
+Abre **Movimientos → Importar**. Elige un archivo CSV, TSV o Excel .xlsx y verifica la cuenta, el formato de los importes y las columnas. Revisa los totales, las categorías y las posibles repeticiones antes de confirmar. Puedes deshacer el lote durante la sesión.
+
+Usa un archivo en euros de una sola cuenta. Se admiten hasta 8 MB y 10.000 movimientos. Para .xls antiguos, exporta primero a CSV. Consulta la [guía del asistente](./fuentes/README.md#versión-26) antes de importar datos reales.
 
 ## Novedades de la 2.5
 

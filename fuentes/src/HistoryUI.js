@@ -125,7 +125,7 @@ class HistoryUI {
         e.altKey ||
         !(e.metaKey || e.ctrlKey) ||
         e.target.closest('input,textarea,select,[contenteditable]') ||
-        $('editor').open ||
+        document.querySelector('dialog[open]') ||
         !$('modal-container').classList.contains('hidden')
       )
         return;

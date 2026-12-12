@@ -100,7 +100,7 @@ class VaultStore {
   async saveData(options = {}) {
     if (!this.isVaultUnlocked()) return false;
     try {
-      if (this.ctx.journal?.capture(this.ctx.db)) {
+      if (this.ctx.journal?.capture(this.ctx.db, options.action)) {
         this.ctx.logPage = 0;
         this.ctx.db.revision++;
         if (this.ctx.activeTab === 'history') this.ctx.renderAll();
