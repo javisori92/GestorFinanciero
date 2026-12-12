@@ -1,6 +1,12 @@
-# Gestor Financiero 2.8
+# Gestor Financiero 2.9
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Comparar compras y explorar datos en la 2.9
+
+En **Financiación → Comparar compras**, elige un plazo de uso común y ajusta las dos alternativas. Los importes de partida son ejemplos. Para trasladar los datos del simulador anterior pulsa **Comparar con otra compra**. El coste anual inicial pasa a otros costes anuales.
+
+En **Informes → Explorar datos**, elige el mes de cierre y pulsa una barra, día o categoría para ver sus movimientos. El informe PDF se genera en tu dispositivo. Contiene importes y categorías sin cifrar. Guárdalo en una ubicación privada.
 
 ## Presupuestos y suscripciones en la 2.8
 

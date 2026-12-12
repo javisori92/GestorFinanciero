@@ -8,14 +8,14 @@ const sections = [
   ['categories', 'Presupuestos', 'layer-group', ['categories', 'plans']],
   ['services', 'Suscripciones', 'calendar-days'],
   ['goals', 'Objetivos', 'bullseye'],
-  ['loans', 'Financiación', 'landmark', ['loans', 'loan-valuator', 'buy']],
+  ['loans', 'Financiación', 'landmark', ['loans', 'loan-valuator', 'buy', 'compare']],
   ['Análisis'],
   ['forecast', 'Previsión y salud', 'chart-line', ['forecast', 'health']],
   [
     'averages',
     'Informes',
     'chart-column',
-    ['averages', 'monthly-summary', 'category-expenses', 'analysis'],
+    ['averages', 'explore', 'monthly-summary', 'category-expenses', 'analysis'],
   ],
   ['wealth', 'Patrimonio', 'gem'],
   ['Sistema'],
@@ -23,6 +23,8 @@ const sections = [
   ['settings', 'Ajustes', 'gear'],
 ];
 const shortLabels = {
+  compare: 'Comparar compras',
+  explore: 'Explorar datos',
   categories: 'Por categoría',
   plans: 'Planes de gasto',
   forecast: 'Previsión de saldo',

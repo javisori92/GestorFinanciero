@@ -37,6 +37,7 @@ class FinanceApp extends FinanceCore {
     this.work = new FinanceWorkspace(this);
     this.outlook = new OutlookUI(this);
     this.planning = new PlanningUI(this);
+    this.decide = new DecisionUI(this);
     const hasFSAPI = window.isSecureContext && 'showOpenFilePicker' in window;
     document.getElementById('settings-fs-status').innerText = hasFSAPI
       ? 'Lectura y escritura de archivos compatibles'
@@ -4690,6 +4691,8 @@ const menu = [
     ['forecast', 'Previsión de saldo', 'chart-line'],
     ['health', 'Salud financiera', 'heart-pulse'],
     ['averages', 'Medias y tendencias', 'chart-column'],
+    ['compare', 'Comparar compras', 'calculator'],
+    ['explore', 'Explorar datos', 'chart-column'],
     ['dashboard', 'Resumen del mes', 'table-columns'],
     ['monthly-summary', 'Historial mensual', 'table-list'],
     ['category-expenses', 'Por categoría', 'shapes'],
@@ -5460,6 +5463,12 @@ Object.assign(FinanceApp.prototype, {
     }
     this.commit();
   },
+  view_compare() {
+    return this.decide.compare();
+  },
+  view_explore() {
+    return this.decide.report();
+  },
   view_buy() {
     return box(
       '¿Me lo puedo permitir?',
@@ -5474,7 +5483,9 @@ Object.assign(FinanceApp.prototype, {
         ]
           .map(([k, l, v]) => field(k, l, v, 'number', k === 'term' ? 'min="1" max="600"' : 'min="0"'))
           .join('') +
-        '</div><button class="act primary">Comparar escenarios</button></form><div id="scenarios"></div>',
+        '</div><button class="act primary">Comparar escenarios</button>' +
+        btn('Comparar con otra compra', 'decide.fromBuy()') +
+        '</form><div id="scenarios"></div>',
       go('Valoración detallada', 'loan-valuator'),
     );
   },

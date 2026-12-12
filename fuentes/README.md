@@ -1,4 +1,4 @@
-# Gestor Financiero 2.8
+# Gestor Financiero 2.9
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.8.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.9.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -123,3 +123,11 @@ Los planes y servicios se guardan en plus.plans y plus.services con importes en 
 Los servicios vinculados agrupan gastos recurrentes confirmados por concepto normalizado, cuenta, categoría y frecuencia. Se compara el último precio con el anterior. Un cambio de concepto o cuenta puede separar la serie. Las renovaciones son estimaciones. Archivar no modifica la previsión ni los movimientos.
 
 Ejecuta node planificacion.cjs para probar los cálculos y node planes.cjs tras compilar para probar la interfaz con Playwright y Chromium.
+
+## Versión 2.9
+
+Decision.cost recibe importes en céntimos y un periodo de uso en meses. El coste neto incluye gastos iniciales, depreciación, intereses devengados y uso proporcional. Se supone venta al final del periodo y cancelación sin penalización. La cuota ordinaria puede diferir de la última. Las simulaciones son temporales.
+
+Decision.report incluye los movimientos confirmados. Compara los doce meses hasta el cierre seleccionado con sus equivalentes del año anterior. Para el mes en curso aplica el mismo límite de día a ambos años. El PDF se genera localmente con páginas A4 rasterizadas y sin cifrar. El PDF incluye las tres magnitudes y representa los gastos con barras.
+
+Ejecuta node decisiones.cjs y, después de compilar, node explorar.cjs con Playwright y Chromium.

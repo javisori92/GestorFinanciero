@@ -71,6 +71,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Servicios manuales y vinculados a cargos recurrentes, renovaciones estimadas, variaciones de precio, costes equivalentes y simulación de bajas.
 - Guardado en la bóveda, historial y pruebas de calendario, importes, navegación y reapertura.
 
+## 2.9 · Decisiones de compra e informes avanzados
+
+- Comparación de dos compras con financiación, costes de uso, reventa, deuda pendiente y efecto sobre el balance mensual.
+- Comparación interanual, mapa diario de gastos y flujos por categoría con acceso a movimientos.
+- Exportación local de un informe PDF A4 y pruebas de cálculo, navegación y descarga. Sin cambios en el formato de la bóveda.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -85,3 +91,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.6 | `66ed7b170ad02024a3118e4c755f91f174c81415b00b50745c8ca6a0e73ee49d` |
 | 2.7 | `eb4645006fa55a46a4e72f5555c07848eea98560dda5926bdf1b54bb9545d444` |
 | 2.8 | `bcb04e2934d8166233a6eecb0b442748e9780d5cfa525337267ec3743c57e8d5` |
+| 2.9 | `9216de3e2f64ea1f9eb1808c5badc92bc96f96e4971748b6764853aa836253f7` |
