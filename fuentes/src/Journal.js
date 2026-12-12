@@ -8,6 +8,7 @@ const collections = {
   goals: 'Objetivo',
   plans: 'Plan de gasto',
   services: 'Suscripción',
+  importNames: 'Nombre de extracto',
   assets: 'Patrimonio',
   trash: 'Papelera',
 };

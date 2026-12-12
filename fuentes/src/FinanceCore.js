@@ -328,6 +328,7 @@ class VaultReader {
         date,
         recurrence,
         notes: String(source.notes ?? '').slice(0, 1000),
+        ...(Ledger.validConcept(source.sourceConcept) ? { sourceConcept: source.sourceConcept } : {}),
       };
     });
     const usedLoanIds = new Set();

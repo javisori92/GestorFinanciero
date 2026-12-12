@@ -15,6 +15,7 @@ class ImportUI {
       this.book = null;
       this.data = null;
       this.rows = null;
+      this.aliases = this.edits = this.remembered = null;
       a.events.signal.removeEventListener('abort', cleanup);
     };
     a.events.signal.addEventListener('abort', cleanup, { once: true });
@@ -45,6 +46,7 @@ class ImportUI {
     this.book = null;
     this.data = null;
     this.rows = null;
+    this.aliases = this.edits = this.remembered = null;
     this.body.innerHTML =
       '<div class="drop26">' +
       icon('file-import') +
@@ -246,11 +248,15 @@ class ImportUI {
       epoch: this.book.epoch,
     };
     this.revision = a.db.revision;
+    this.aliases = new Map(a.p.importNames.map((rule) => [Ledger.conceptKey(rule.original), rule]));
+    this.edits = new Map();
+    this.remembered = new Map();
+    this.useAliases = true;
     const known = new Set(
         a
           .getAllTransactions()
           .filter((t) => a.accountId(t) === account)
-          .map((t) => a.work.key(t, account)),
+          .map((t) => this.duplicateKey(t, account)),
       ),
       seen = new Set();
     const cats = a.db.categories;
@@ -274,7 +280,7 @@ class ImportUI {
       try {
         if (!this.book.sheets && r.cells.length !== expected) throw Error('Número de columnas distinto');
         const t = Statement.parse(r, map, config);
-        const key = a.work.key(t, account);
+        const key = this.duplicateKey(t, account);
         const dup = known.has(key) ? 'Ya en cuenta' : seen.has(key) ? 'Repetido en archivo' : '';
         seen.add(key);
         const group = cats.filter((c) => c.type === t.type);
@@ -284,12 +290,20 @@ class ImportUI {
             group.some((c) => c.id === id) && t.concept.toLowerCase().includes(word.toLowerCase()),
         );
         delete t.sourceCategory;
+        t.sourceConcept = t.concept;
+        const originalKey = Ledger.conceptKey(t.sourceConcept);
+        const alias = this.aliases.get(originalKey);
+        if (alias && alias.name !== t.concept) {
+          this.remembered.set(originalKey, alias);
+          t.concept = alias.name;
+        }
         t.category =
           category?.id || rule?.[0] || group.find((c) => c.name === 'Sin clasificar')?.id || '';
         return {
           i,
           line: r.line,
           t,
+          originalKey,
           dup,
           selected: !dup,
           origin: category ? 'Extracto' : rule ? 'Regla' : '',
@@ -299,6 +313,60 @@ class ImportUI {
       }
     });
     this.show();
+  }
+  duplicateKey(t, account) {
+    return this.a.work.key({ ...t, concept: Ledger.conceptKey(t.sourceConcept || t.concept) }, account);
+  }
+  editConcept(row, value) {
+    const name = value.trim();
+    if (!Ledger.validConcept(name)) {
+      this.warn('Escribe un concepto de hasta 180 caracteres.');
+      return;
+    }
+    const group = this.rows.filter((r) => r.originalKey === row.originalKey);
+    const changed = group.filter((r) => r.t.concept !== name).length;
+    if (!changed) return;
+    this.edits.set(row.originalKey, { id: this.aliases.get(row.originalKey)?.id || uid(), original: row.t.sourceConcept, name });
+    for (const r of group) r.t.concept = name;
+    this.notice('Concepto cambiado a «' + name + '» en ' + changed + ' filas de la vista previa.');
+  }
+  changeCategory(row, value) {
+    if (value && !this.a.db.categories.some((c) => c.type === row.t.type && c.id === value)) return;
+    let changed = 0;
+    for (const r of this.rows) {
+      if (r.originalKey !== row.originalKey || r.t.type !== row.t.type) continue;
+      if (r.t.category !== value) changed++;
+      r.t.category = value;
+    }
+    const name = this.a.db.categories.find((c) => c.id === value)?.name || 'Sin clasificar';
+    this.notice('Categoría «' + name + '» aplicada a ' + changed + ' filas con el mismo concepto y tipo.');
+  }
+  notice(text) {
+    this.warn();
+    $('ibNotice').textContent = text;
+  }
+  renderRowEdits() {
+    this.body.querySelectorAll('[data-concept]').forEach((input) => {
+      const { t } = this.rows[input.dataset.concept];
+      input.value = t.concept;
+      input.closest('td').querySelector('.original26').textContent =
+        t.concept === t.sourceConcept ? '' : 'Original: ' + t.sourceConcept;
+    });
+    this.body.querySelectorAll('[data-category]').forEach((select) => {
+      const { t } = this.rows[select.dataset.category];
+      select.value = [...select.options].some((option) => option.value === t.category) ? t.category : '';
+    });
+    this.totals();
+  }
+  historicalRenames(edits) {
+    return new Map(this.a.db.transactions.flatMap((t) => {
+      const key = Ledger.conceptKey(t.sourceConcept || t.concept);
+      const edit = edits.get(key);
+      const before = this.aliases.get(key)?.name;
+      if (!edit || edit.name === t.concept ||
+          (Ledger.conceptKey(t.concept) !== key && t.concept !== before)) return [];
+      return [[t.id, { ...t, sourceConcept: t.sourceConcept || t.concept, concept: edit.name }]];
+    }));
   }
   show() {
     const a = this.a,
@@ -317,7 +385,38 @@ class ImportUI {
       ]
         .map(([v, n]) => opt(v, n))
         .join('') +
-      '</select><button id="ibNew">Solo nuevos</button><button id="ibNone">Desmarcar todo</button></div><p>Los posibles duplicados coinciden en cuenta, fecha, concepto, tipo e importe. Solo se añadirán si los marcas. Los errores quedan excluidos.</p><div id="ibList" class="scroll26"></div><div class="tools26" id="ibPages"></div><p id="ibNote"></p><label class="tick26"><input type="checkbox" id="ibChecked"> Marcar como conciliados los movimientos hasta hoy</label>';
+      '</select><button id="ibNew">Solo nuevos</button><button id="ibNone">Desmarcar todo</button></div><p>Los duplicados se buscan por cuenta, fecha, concepto original, tipo e importe. Solo se añadirán si los marcas. Los cambios de concepto y categoría se aplican a las filas coincidentes en esta vista. Si renombras un concepto, al confirmar también se actualizarán los movimientos guardados con ese nombre. Los errores quedan excluidos.</p><div id="ibList" class="scroll26"></div><div class="tools26" id="ibPages"></div><p id="ibNote"></p><label class="tick26"><input type="checkbox" id="ibChecked"> Marcar como conciliados los movimientos hasta hoy</label>';
+    const updateNotice = document.createElement('p');
+    updateNotice.id = 'ibNotice';
+    updateNotice.setAttribute('role', 'status');
+    $('ibTotals').after(updateNotice);
+    if (this.remembered.size) {
+      const details = document.createElement('details');
+      details.innerHTML = '<summary>Nombres recordados · ' + this.remembered.size +
+        '</summary><label class="tick26"><input type="checkbox" id="ibUseNames" checked> Aplicar nombres recordados en esta importación</label><ul></ul>';
+      const list = details.querySelector('ul');
+      for (const rule of [...this.remembered.values()].slice(0, 20)) {
+        const li = document.createElement('li');
+        li.textContent = rule.original + ' → ' + rule.name;
+        list.append(li);
+      }
+      if (this.remembered.size > 20) {
+        const li = document.createElement('li');
+        li.textContent = 'Y ' + (this.remembered.size - 20) + ' más. Consulta el concepto original debajo de cada fila.';
+        list.append(li);
+      }
+      $('ibTotals').after(details);
+      $('ibUseNames').onchange = (e) => {
+        this.useAliases = e.target.checked;
+        for (const r of rows) {
+          if (!r.t || this.edits.has(r.originalKey)) continue;
+          r.t.concept = (this.useAliases && this.aliases.get(r.originalKey)?.name) || r.t.sourceConcept;
+        }
+        this.renderRowEdits();
+        this.notice(this.useAliases ? 'Nombres recordados aplicados en la vista previa.' :
+          'Nombres originales recuperados en la vista previa. Se mantienen tus cambios manuales.');
+      };
+    }
     this.actions(
       'Volver',
       'Continuar',
@@ -368,9 +467,11 @@ class ImportUI {
           (selected ? 'checked' : '') +
           '> ' +
           line +
-          '</label></td><td><strong>' +
-          esc(t.concept) +
-          '</strong><br>' +
+          '</label></td><td><input class="concept26" type="text" maxlength="180" aria-label="Concepto de la fila ' +
+          line + '" data-concept="' + i + '" value="' + esc(t.concept) +
+          '"><small class="original26">' +
+          (t.concept !== t.sourceConcept ? 'Original: ' + esc(t.sourceConcept) : '') +
+          '</small>' +
           dateLabel(t.date) +
           ' · <span class="' +
           (dup ? 'flag26' : '') +
@@ -396,10 +497,23 @@ class ImportUI {
         '</tbody></table>'
       : '<p>No hay filas en esta vista.</p>';
     $('ibList').scrollTop = 0;
+    $('ibList').onkeydown = (e) => {
+      if (e.key === 'Enter' && e.target.dataset.concept !== undefined && !e.isComposing) {
+        e.preventDefault();
+        e.target.blur();
+      }
+    };
     $('ibList').onchange = (e) => {
       const x = e.target;
       if (x.dataset.index !== undefined) this.rows[x.dataset.index].selected = x.checked;
-      if (x.dataset.category !== undefined) this.rows[x.dataset.category].t.category = x.value;
+      if (x.dataset.category !== undefined) {
+        this.changeCategory(this.rows[x.dataset.category], x.value);
+        return this.renderRowEdits();
+      }
+      if (x.dataset.concept !== undefined) {
+        this.editConcept(this.rows[x.dataset.concept], x.value);
+        return this.renderRowEdits();
+      }
       if (filter === 'marked' && x.dataset.index !== undefined) this.list(page);
       else this.totals();
     };
@@ -456,6 +570,11 @@ class ImportUI {
     if (a.sync.conflict || (!a.demo && a.sync.base !== Sync.token()))
       return this.warn('Hay cambios en otra sesión. Resuélvelos antes de importar.');
     const repeats = selected.filter((r) => r.dup).length;
+    const edits = new Map();
+    for (const { originalKey } of selected)
+      if (this.edits.has(originalKey)) edits.set(originalKey, this.edits.get(originalKey));
+    const historical = this.historicalRenames(edits);
+    const remembered = selected.filter((r) => !edits.has(r.originalKey) && r.t.concept !== r.t.sourceConcept).length;
     if (
       !confirm(
         '¿Añadir ' +
@@ -464,6 +583,9 @@ class ImportUI {
           a.p.accounts.find((x) => x.id === account).name +
           '?' +
           (repeats ? ' Incluyes ' + repeats + ' posibles duplicados.' : '') +
+          (remembered ? ' Se aplicarán nombres recordados a ' + remembered + ' movimientos nuevos.' : '') +
+          (historical.size ? ' Se renombrarán también ' + historical.size + ' movimientos ya guardados.' : '') +
+          (edits.size ? ' Se recordará el nombre elegido de ' + edits.size + ' conceptos para futuras importaciones.' : '') +
           ' Podrás deshacer el lote completo.',
       )
     )
@@ -497,8 +619,11 @@ class ImportUI {
         if ($('ibChecked').checked && tx.date <= today()) checked[tx.id] = true;
         return tx;
       });
-      const transactions = db.transactions.concat(batch);
-      Integrity.check({ ...db, transactions, categories, plus: { ...a.p, map, checked } });
+      const importNames = a.p.importNames.filter((rule) => !edits.has(Ledger.conceptKey(rule.original)))
+        .concat([...edits.values()]);
+      const transactions = db.transactions.map((t) => historical.get(t.id) || t).concat(batch);
+      Integrity.check({ ...db, transactions, categories, plus: { ...a.p, map, checked, importNames } });
+      a.p.importNames = importNames;
       db.transactions = transactions;
       db.categories = categories;
       a.p.map = map;

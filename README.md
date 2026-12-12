@@ -1,6 +1,12 @@
-# Gestor Financiero 2.10.1
+# Gestor Financiero 2.10.2
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Agrupar movimientos al importar en la 2.10.2
+
+En **Movimientos → Importar**, revisa un extracto Excel (.xlsx), CSV o TSV. Cambiar una categoría en una fila la aplica a las demás con el mismo concepto original y tipo (ingreso o gasto). Editar el concepto renombra todas las filas coincidentes. Al confirmar se indican los movimientos guardados que también se renombrarán; puedes deshacer el lote completo.
+
+Los nombres se recuerdan en la bóveda cifrada. Si vuelven a aparecer en otro extracto, verás el cambio propuesto en la vista previa y podrás desactivar **Aplicar nombres recordados** para ese archivo. No se admiten extractos PDF directos: exporta el extracto como CSV o Excel.
 
 ## Privacidad y accesibilidad en la 2.10.1
 

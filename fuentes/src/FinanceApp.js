@@ -1604,8 +1604,11 @@ class FinanceApp extends FinanceCore {
       notes,
     };
     const idx = this.db.transactions.findIndex((t) => t.id === id);
-    if (idx >= 0) this.db.transactions[idx] = transaction;
-    else this.db.transactions.push(transaction);
+    if (idx >= 0) {
+      const original = this.db.transactions[idx].sourceConcept;
+      if (original) transaction.sourceConcept = original;
+      this.db.transactions[idx] = transaction;
+    } else this.db.transactions.push(transaction);
 
     this.closeModal();
     this.renderAll();

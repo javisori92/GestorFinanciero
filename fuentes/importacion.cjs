@@ -6,11 +6,17 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.10.1.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.10.2.html')).href;
+  let rejectNext = false;
+  const confirmations = [];
   async function session() {
     let p = await context.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
-    p.on('dialog', (d) => d.accept());
+    p.on('dialog', (d) => {
+      confirmations.push(d.message());
+      if (rejectNext) { rejectNext = false; return d.dismiss(); }
+      return d.accept();
+    });
     p.setDefaultTimeout(5000);
     await p.addInitScript(() => {
       delete window.showSaveFilePicker;
@@ -186,8 +192,74 @@ const assert = require('node:assert/strict');
   await a.selectOption('#col-amount', '2');
   await a.selectOption('#ibMode', 'reverse');
   await next();
-  assert((await a.innerText('#ibList')).includes('Café'));
+  assert.equal(await a.inputValue('[data-concept="0"]'), 'Café');
   assert((await a.innerText('#ibList')).includes('-25,70'));
+  await a.click('#ibClose');
+  const merchant = 'PAGO MOVIL EN MERCADONA AVDA,';
+  const csv = (lines) => ({
+    name: 'supermercado.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(['Fecha;Concepto;Importe', ...lines].join('\n')),
+  });
+  const historical = csv(['01/06/2026;' + merchant + ';-8,20']);
+  await start(historical);
+  await next();
+  await next();
+  await wait();
+  const grouped = csv([
+    '02/06/2026;' + merchant + ';-9,20',
+    '03/06/2026;pago  movil EN MERCADONA AVDA,;-10,20',
+    '04/06/2026;' + merchant + ';10,20',
+    '05/06/2026;' + merchant + ' 2;-10,20',
+  ]);
+  await start(grouped);
+  await next();
+  const expense = await a.evaluate(() => app.db.categories.find((x) => x.type === 'expense').id);
+  await a.selectOption('[data-category="0"]', expense);
+  assert.match(await a.innerText('#ibNotice'), /2 filas/);
+  assert.equal(await a.inputValue('[data-category="1"]'), expense);
+  assert.notEqual(await a.inputValue('[data-category="2"]'), expense);
+  assert.notEqual(await a.inputValue('[data-category="3"]'), expense);
+  await a.fill('[data-concept="0"]', 'MERCADONA');
+  await a.press('[data-concept="0"]', 'Enter');
+  assert.match(await a.innerText('#ibNotice'), /3 filas/);
+  assert.deepEqual(await a.locator('[data-concept]').evaluateAll((els) => els.map((el) => el.value)),
+    ['MERCADONA', 'MERCADONA', 'MERCADONA', merchant + ' 2']);
+  rejectNext = true;
+  await next();
+  assert.match(confirmations.at(-1), /1 movimientos ya guardados/);
+  assert(await a.evaluate((m) =>
+    app.db.transactions.some((t) => t.concept === m) && app.p.importNames.length === 0, merchant));
+  await next();
+  await wait();
+  assert.equal(await a.evaluate(() => app.db.transactions.filter((t) => t.concept === 'MERCADONA').length), 4);
+  assert.equal(await a.evaluate(() => app.p.importNames[0].name), 'MERCADONA');
+  await a.click('#backEdit');
+  await wait();
+  assert(await a.evaluate((m) =>
+    app.db.transactions.some((t) => t.concept === m) && app.p.importNames.length === 0, merchant));
+  await a.click('#nextEdit');
+  await wait();
+  await a.evaluate(() => app.closeVault());
+  await open(a);
+  await a.waitForFunction(() => !app.access.busy);
+  await a.evaluate(() => app.switchTab('transactions'));
+  await start(csv(['01/06/2026;' + merchant + ';-8,20', '06/06/2026;' + merchant + ';-13,10']));
+  await next();
+  assert.equal(await a.locator('.flag26').count(), 1);
+  assert.equal(await a.inputValue('[data-concept="1"]'), 'MERCADONA');
+  assert.match(await a.locator('.original26').last().innerText(), /PAGO MOVIL/);
+  await a.locator('summary').filter({ hasText: 'Nombres recordados' }).click();
+  await a.uncheck('#ibUseNames');
+  assert.equal(await a.inputValue('[data-concept="1"]'), merchant);
+  await a.check('#ibUseNames');
+  assert.equal(await a.inputValue('[data-concept="1"]'), 'MERCADONA');
+  await next();
+  await wait();
+  assert.match(confirmations.at(-1), /nombres recordados a 1/);
+  assert.equal(await a.evaluate(() => app.db.transactions.filter((t) => t.concept === 'MERCADONA').length), 5);
+  console.log('OK categorías y renombres en grupo, exclusión de coincidencias parciales, confirmación, deshacer, persistencia y duplicados');
+  await start(historical);
+  await next();
   await a.evaluate(() => app.lockVault({ reason: 'inactivity' }));
   assert.equal(await a.locator('.bank26').count(), 0);
   assert.deepEqual(errors, []);

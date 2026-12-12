@@ -2429,3 +2429,7 @@ html.dark #ibError {
   font-size: 13px;
   margin-top: 12px;
 }
+
+.bank26 .concept26 { width: 100%; min-width: 10rem; }
+.bank26 .original26 { display: block; overflow-wrap: anywhere; }
+.bank26 #ibNotice:empty { display: none; }

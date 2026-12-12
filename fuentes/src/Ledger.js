@@ -1,4 +1,11 @@
 class Ledger {
+  // Coincidencia de concepto completo: no se confunden comercios o sucursales por subcadenas.
+  static conceptKey(value) {
+    return value.normalize('NFC').trim().toLowerCase().replace(/\s+/gu, ' ');
+  }
+  static validConcept(value) {
+    return typeof value === 'string' && !!value.trim() && value.length <= 180;
+  }
   static read(p = {}) {
     if (!p || typeof p !== 'object' || (p.version && p.version !== 2))
       throw Error('Versión incompatible');
@@ -44,6 +51,17 @@ class Ledger {
         throw Error('Plan o suscripción incorrectos');
       data[key] = rows;
     }
+    const importNames = p.importNames ?? [];
+    const originals = new Set();
+    if (!Array.isArray(importNames)) throw Error('Nombres de extracto incorrectos.');
+    data.importNames = importNames.map((x) => {
+      if (!x || !safeId(x.id) || !this.validConcept(x.original) || !this.validConcept(x.name))
+        throw Error('Nombre de extracto incorrecto.');
+      const key = this.conceptKey(x.original);
+      if (originals.has(key)) throw Error('Nombre de extracto duplicado.');
+      originals.add(key);
+      return { id: x.id, original: x.original, name: x.name };
+    });
     if (!data.accounts.length)
       data.accounts.push({ id: 'main', name: 'Cuenta principal', kind: 'Corriente', opening: 0 });
     if (

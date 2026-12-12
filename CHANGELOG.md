@@ -89,6 +89,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Nombres accesibles contextuales para editar y eliminar movimientos y editar categorías.
 - Pruebas automáticas de caducidad, conservación de la copia local, nombres accesibles y foco. Sin cambios en el formato .vault.
 
+## 2.10.2 · Conceptos de extractos y categorías en grupo
+
+- Cambia la categoría de todas las filas del mismo concepto y tipo con un aviso en la vista previa.
+- Renombra conceptos coincidentes, con confirmación de los cambios en el historial y memoria de nombres en la bóveda cifrada.
+- Mantiene la detección de duplicados por concepto original y la posibilidad de deshacer el lote completo.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
