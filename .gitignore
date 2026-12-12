@@ -1,0 +1,16 @@
+*.vault
+*.vault.*
+*.enc
+*.csv
+*.xlsx
+*.sqlite*
+*.db
+*.json
+.env*
+*.log
+copias/
+backups/
+node_modules/
+fuentes/Gestor_Financiero_*.html
+.DS_Store
+Thumbs.db
