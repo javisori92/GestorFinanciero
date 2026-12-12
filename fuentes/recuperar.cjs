@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.10.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.10.1.html')).href;
   async function session() {
     let p = await context.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
@@ -108,6 +108,48 @@ const assert = require('node:assert/strict');
   await a.waitForSelector('#restore210');
   await a.click('#cancel210');
   assert.equal(await a.evaluate(() => Sync.read()), raw);
+  // Vista previa en la pantalla de acceso. Simula el paso del tiempo sin esperas reales.
+  const preview = async () => {
+    await a.evaluate((k) => app.recovery.open(k), key);
+    await check(password);
+    await a.waitForSelector('#restore210');
+  };
+  for (const minutes of [5, 10]) {
+    await a.evaluate((m) => app.setAutoLockMinutes(m), minutes);
+    await preview();
+    await a.evaluate((m) => {
+      app._lastActivity = Date.now() - m * 60000 - 1;
+      window.dispatchEvent(new Event('focus'));
+    }, minutes);
+    assert.equal(await a.locator('#preview210').count(), 0);
+    assert.equal(await a.evaluate(() => Sync.read()), raw);
+  }
+  await a.evaluate((k) => {
+    app.recovery.open(k);
+    const inspect = Recovery.inspect;
+    Recovery.inspect = async (...args) => {
+      const result = await inspect.apply(Recovery, args);
+      app._lastActivity = Date.now() - 11 * 60000;
+      Recovery.inspect = inspect;
+      return result;
+    };
+  }, key);
+  await check(password);
+  await a.waitForSelector('#check210', { state: 'detached' });
+  assert.equal(await a.locator('#restore210').count(), 0);
+  await a.evaluate(() => app.access.local());
+  await a.fill('#vault-password-input', password);
+  await a.click('#submit-entry');
+  await a.waitForSelector('#nav-home');
+  await preview();
+  await a.evaluate(() => {
+    app._lastActivity = Date.now() - 11 * 60000;
+    app.checkAutoLock();
+  });
+  await a.waitForFunction(() => app.access.source?.kind === 'resume');
+  assert.equal(await a.locator('#preview210').count(), 0);
+  assert.equal(await a.evaluate(() => Sync.read()), raw);
+  console.log('OK caducidad con bóveda cerrada, abierta y verificación pendiente');
   assert.deepEqual(errors, []);
   console.log(
     'OK verificación, cancelación, conflicto, restauración local, archivo previo y acceso bloqueado',

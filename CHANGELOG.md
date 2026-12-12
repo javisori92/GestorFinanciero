@@ -83,6 +83,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Huellas SHA-256 para nuevas instantáneas, comprobación del cifrado y avisos de integridad. Migraciones por pasos con el esquema 3 y el contenedor 2.
 - Pruebas de recuperación, compatibilidad y automatización en GitHub Actions.
 
+## 2.10.1 · Privacidad y accesibilidad
+
+- La vista previa se cierra al vencer el plazo de inactividad desde el inicio y desde una bóveda abierta. Una verificación tardía no vuelve a mostrar el resumen caducado.
+- Nombres accesibles contextuales para editar y eliminar movimientos y editar categorías.
+- Pruebas automáticas de caducidad, conservación de la copia local, nombres accesibles y foco. Sin cambios en el formato .vault.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -99,3 +105,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.8 | `bcb04e2934d8166233a6eecb0b442748e9780d5cfa525337267ec3743c57e8d5` |
 | 2.9 | `9216de3e2f64ea1f9eb1808c5badc92bc96f96e4971748b6764853aa836253f7` |
 | 2.10 | `a61c3e62a22ec4a43a9050607c0b4575339dc8a8a5c7978533846e37ee103d55` |
+| 2.10.1 | `88296850643217bc2f3cf866411c95b5f281ce1bfb192da4b71ce34a21bfc187` |

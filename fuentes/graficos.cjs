@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
     if (req.url().startsWith('http')) errors.push(req.url());
   });
   p.setDefaultTimeout(4000);
-  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.10.html').href);
+  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.10.1.html').href);
   await p.getByText('Explorar demo').click();
   const tab = (k) => p.evaluate((k) => app.switchTab(k), k);
   const graph = p.locator('.gf-trend:visible').first();
@@ -104,6 +104,21 @@ const { pathToFileURL } = require('node:url');
       });
       if (dx > 2) errors.push([width, key, dx]);
       if (key === 'transactions') assert(await p.isVisible('#tx-group'));
+      const main = p.locator('#main-viewport');
+      assert.equal(
+        await main.getByRole('button', { name: /^[\uE000-\uF8FF\s]*$/u }).count(),
+        0,
+        key + ' · ' + width,
+      );
+      if (key === 'transactions' || key === 'categories') {
+        const actions =
+          key === 'transactions' ? ['Editar movimiento', 'Eliminar movimiento'] : ['Editar categoría'];
+        for (const label of actions) {
+          const button = main.getByRole('button', { name: new RegExp('^' + label + ' · .+') }).first();
+          await button.focus();
+          assert(await button.evaluate((el) => document.activeElement === el));
+        }
+      }
     }
   }
   console.log('Vistas comprobadas por tamaño', tabs.length);

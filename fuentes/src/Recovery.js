@@ -93,6 +93,7 @@ class Recovery {
   open(key) {
     const a = this.a;
     if (a.demo || a._locking || a !== app) return;
+    a.registerActivity();
     const active = a.isVaultUnlocked(),
       local = key !== undefined;
     const d = a.work.dialog(
@@ -116,7 +117,7 @@ class Recovery {
     d.onclose = cancel;
     form.onsubmit = async (e) => {
       e.preventDefault();
-      if (form.inert) return;
+      if (form.inert || !live() || a.checkAutoLock()) return;
       form.inert = true;
       status.textContent = 'Verificando…';
       const pw = $('pw210').value;
@@ -125,9 +126,9 @@ class Recovery {
         const v = local ? await Versions.get(key) : { data: await $('file210').files[0].text() };
         if (!v?.data) throw Error('Copia vacía o no disponible.');
         const result = await Recovery.inspect(v.data, pw, v.digest);
-        if (!live()) return;
+        if (!live() || a.checkAutoLock()) return;
         if (active) await a.saveQueue;
-        if (!live()) return;
+        if (!live() || a.checkAutoLock()) return;
         const token = Sync.token(),
           rev = a.rev;
         form.hidden = true;
@@ -138,13 +139,14 @@ class Recovery {
         $('cancel210').onclick = () => d.close();
         $('cancel210').focus();
         $('restore210').onclick = async () => {
-          if (!live() || d.inert) return;
+          if (!live() || d.inert || a.checkAutoLock()) return;
           if (
             !confirm(
               '¿Sustituir la copia de este navegador? Se conservará una instantánea cifrada de la anterior.',
             )
           )
             return;
+          if (!live() || a.checkAutoLock()) return;
           d.inert = true;
           d.oncancel = (e) => e.preventDefault();
           status.textContent = 'Protegiendo la versión actual…';
@@ -187,6 +189,13 @@ class Recovery {
           } finally {
             d.inert = false;
             d.oncancel = null;
+            if (live()) {
+              if (preview.hidden) {
+                d.close();
+                d.replaceChildren();
+              }
+              a.checkAutoLock();
+            }
           }
         };
       } catch (err) {

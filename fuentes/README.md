@@ -1,4 +1,4 @@
-# Gestor Financiero 2.10
+# Gestor Financiero 2.10.1
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.10.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.10.1.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -142,9 +142,15 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.10.html ../index.html
+cmp Gestor_Financiero_2.10.1.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```
 
 La última prueba requiere Playwright. El flujo de GitHub Actions ejecuta también las pruebas de navegación e importación con datos ficticios. El trabajo no requiere archivos personales ni credenciales de bóveda.
+
+## Versión 2.10.1
+
+El control de inactividad se aplica al diálogo de recuperación desde la pantalla de acceso y desde la bóveda. Se comprueba antes de renovar la actividad, al volver a la pestaña y al completar la verificación. Si ya hay una escritura confirmada en curso, se oculta el resumen y se deja terminar la operación.
+
+Tras compilar, ejecuta recuperar.cjs y graficos.cjs con Playwright. Las pruebas simulan la inactividad y revisan los nombres accesibles y el foco de los botones en cuatro tamaños de pantalla.

@@ -1,6 +1,10 @@
-# Gestor Financiero 2.10
+# Gestor Financiero 2.10.1
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Privacidad y accesibilidad en la 2.10.1
+
+La vista previa de recuperación usa el tiempo de bloqueo automático de Ajustes, también antes de abrir una bóveda. Cuando caduca, tendrás que volver a introducir la contraseña. Si desactivas el bloqueo, cierra la vista previa manualmente. Los botones de edición y eliminación identifican su acción y el elemento correspondiente para lectores de pantalla.
 
 ## Verificar y restaurar en la 2.10
 

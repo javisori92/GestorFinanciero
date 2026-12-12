@@ -333,7 +333,16 @@ class FinanceApp extends FinanceCore {
     if (select) select.value = String(this.getAutoLockMinutes());
     this._lastActivity = Date.now();
     ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'].forEach((type) => {
-      this.listen(document, type, () => this.registerActivity(), { passive: true, capture: true });
+      this.listen(
+        document,
+        type,
+        () => {
+          // Una pestaña suspendida puede recibir actividad antes que el temporizador.
+          if ($('check210') && this.checkAutoLock()) return;
+          this.registerActivity();
+        },
+        { passive: true, capture: true },
+      );
     });
     // Con la pestaña en segundo plano los temporizadores se frenan: se comprueba al volver.
     this.listen(document, 'visibilitychange', () => {
@@ -344,13 +353,27 @@ class FinanceApp extends FinanceCore {
   }
 
   checkAutoLock() {
-    if (!this.isVaultUnlocked() || this._locking) return;
+    const preview = $('check210') && $('editor').open;
+    const unlocked = this.isVaultUnlocked();
+    if ((!unlocked && !preview) || this._locking) return;
     const minutes = this.getAutoLockMinutes();
     if (!minutes) return;
     const limit = minutes * 60000;
     const idle = Date.now() - (this._lastActivity || Date.now());
     if (idle >= limit) {
-      this.lockVault({ reason: 'inactivity' });
+      if (preview) {
+        const editor = $('editor');
+        // La escritura confirmada termina antes del bloqueo. Ocultamos los datos de inmediato.
+        if (editor.inert) {
+          $('preview210').hidden = true;
+          return true;
+        }
+        editor.close();
+        editor.replaceChildren();
+        editor.onclose = null;
+      }
+      if (unlocked) this.lockVault({ reason: 'inactivity' });
+      return true;
     } else if (limit - idle <= 30000 && !this._autoLockWarned) {
       this._autoLockWarned = true;
       this.showToast(
@@ -1393,11 +1416,11 @@ class FinanceApp extends FinanceCore {
                                 <i class="fa-solid fa-lock text-xs"></i>
                             </button>`
                                 : `
-                            <button onclick="app.editTransactionModal('${tx.id}')" class="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition">
-                                <i class="fa-solid fa-pen text-xs"></i>
+                            <button aria-label="Editar movimiento · ${escapeHTML(tx.concept)}" onclick="app.editTransactionModal('${tx.id}')" class="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition">
+                                <i aria-hidden="true" class="fa-solid fa-pen text-xs"></i>
                             </button>
-                            <button onclick="app.deleteTransaction('${tx.id}')" class="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-apple-red transition">
-                                <i class="fa-solid fa-trash text-xs"></i>
+                            <button aria-label="Eliminar movimiento · ${escapeHTML(tx.concept)}" onclick="app.deleteTransaction('${tx.id}')" class="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-apple-red transition">
+                                <i aria-hidden="true" class="fa-solid fa-trash text-xs"></i>
                             </button>`
                             }
                         </td>
@@ -1681,8 +1704,8 @@ class FinanceApp extends FinanceCore {
                                     <span class="text-[10px] text-gray-400 uppercase tracking-wider">${cat.type === 'expense' ? 'Gasto' : 'Ingreso'}</span>
                                 </div>
                             </div>
-                            <button onclick="app.editCategoryModal('${cat.id}')" class="text-gray-400 hover:text-white p-1">
-                                <i class="fa-solid fa-ellipsis-vertical"></i>
+                            <button aria-label="Editar categoría · ${escapeHTML(cat.name)}" onclick="app.editCategoryModal('${cat.id}')" class="text-gray-400 hover:text-white p-1">
+                                <i aria-hidden="true" class="fa-solid fa-ellipsis-vertical"></i>
                             </button>
                         </div>
 
