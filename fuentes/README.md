@@ -1,4 +1,4 @@
-# Gestor Financiero 2.3
+# Gestor Financiero 2.4
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.3.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.4.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -43,9 +43,11 @@ Los simuladores usan periodos regulares y redondeo por cuota. El coste real pued
 
 ## Pruebas opcionales de navegador
 
-Las 34 pruebas de pruebas.cjs no requieren instalar paquetes. Para sesiones.cjs y rendimiento.cjs se necesita Playwright con Chromium. Si ya hay un Chromium instalado, se puede indicar su ejecutable con la variable CHROME. Genera el HTML con compilar.cjs antes de ejecutarlas.
+Las 34 pruebas de pruebas.cjs no requieren instalar paquetes. Para graficos.cjs, acceso.cjs, sesiones.cjs y rendimiento.cjs se necesita Playwright con Chromium. Si ya hay un Chromium instalado, se puede indicar su ejecutable con la variable CHROME. Genera el HTML con compilar.cjs antes de ejecutarlas.
 
 ```sh
+node acceso.cjs
+node graficos.cjs
 node sesiones.cjs
 node rendimiento.cjs
 ```
@@ -59,3 +61,15 @@ resultados.txt contiene una ejecución de rendimiento.cjs en milisegundos. Para 
 Access.js gestiona la bienvenida, las contraseñas y los archivos recientes opcionales. Shell.js organiza las vistas, el menú de archivo y el bloqueo. Edita interfaz.css para ajustar la apariencia. Ejecuta node acceso.cjs tras compilar para probar el acceso con Playwright.
 
 Bloquear mantiene una copia cifrada en memoria para reanudar la sesión. Cerrar vuelve a la bienvenida y conserva la copia local. Si el navegador no permite vincular archivos, guarda un archivo actualizado antes de trasladarte a otro equipo. La copia local puede desaparecer si borras los datos del navegador.
+
+## Versión 2.4
+
+En Movimientos, «Agrupar por día» reúne los movimientos de cada fecha en la página actual. La búsqueda, la selección de cuenta y los demás filtros se conservan al agrupar. La exportación sigue trabajando con movimientos individuales.
+
+En Informes → Medias y tendencias puedes seleccionar 3, 6 o 12 meses, todo el historial o un intervalo personalizado. Por defecto verás los meses completos del periodo y el mes en curso como referencia visual, marcado con un asterisco. El intervalo personalizado respeta los dos límites elegidos. Puedes incluir expresamente el mes actual en el cálculo. En Comparativas y Por categoría el periodo termina en el mes seleccionado, salvo que indiques otras fechas con Personalizado.
+
+Trends.js dibuja los gráficos temporales de líneas, barras y áreas. La leyenda permite ocultar series mientras quede una visible. Los importes junto a la leyenda corresponden a las medias. Los gráficos circulares y las barras horizontales comparan categorías y admiten ampliación. El tipo de gráfico, las series visibles, la media, los periodos predefinidos y la agrupación se recuerdan en el navegador. Los intervalos personalizados y la inclusión del mes actual se mantienen durante la sesión. El formato .vault se conserva.
+
+La media del periodo se calcula con meses válidos de la selección. Los meses sin movimientos se excluyen a menos que los marques como revisados. En categorías, el cálculo empieza a partir del primer gasto de la categoría. El patrimonio utiliza las valoraciones mensuales registradas. La tasa de ahorro omite meses sin ingresos y promedia los porcentajes de cada mes válido.
+
+La media móvil utiliza ventanas completas de 3, 6 o 12 meses consecutivos y puede necesitar meses anteriores al inicio de la vista. Una ventana con datos ausentes o excluidos no produce un punto. La leyenda muestra la última media móvil disponible. Las preferencias de los gráficos no alteran las tarjetas de promedios del periodo.

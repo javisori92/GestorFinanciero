@@ -1137,90 +1137,22 @@ class FinanceApp extends FinanceCore {
   }
 
   renderCashflowChart() {
-    const ctx = document.getElementById('chart-cashflow').getContext('2d');
-    if (this.charts.cashflow) this.charts.cashflow.destroy();
-
-    // Build last 6 months list
-    const labels = [];
-    const incomeData = [];
-    const expenseData = [];
-
-    const [y, m] = this.selectedMonth.split('-').map(Number);
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(y, m - 1 - i, 1);
-      const mStr = this.monthKeyFromDate(d);
-      const monthNames = [
-        'Ene',
-        'Feb',
-        'Mar',
-        'Abr',
-        'May',
-        'Jun',
-        'Jul',
-        'Ago',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dic',
-      ];
-      labels.push(`${monthNames[d.getMonth()]} ${d.getFullYear().toString().slice(2)}`);
-
-      const mTxs = this.getTransactionsForMonth(mStr);
-      const inc = Money.total(
-        mTxs.filter((t) => t.type === 'income'),
-        (t) => Number(t.amount),
-      );
-      const exp = Money.total(
-        mTxs.filter((t) => t.type === 'expense'),
-        (t) => Number(t.amount),
-      );
-
-      incomeData.push(inc);
-      expenseData.push(exp);
-    }
-
-    this.charts.cashflow = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: 'Ingresos',
-            data: incomeData,
-            borderColor: '#30D158',
-            backgroundColor: 'rgba(48, 209, 88, 0.1)',
-            fill: true,
-            tension: 0.35,
-            borderWidth: 2,
-          },
-          {
-            label: 'Gastos',
-            data: expenseData,
-            borderColor: '#FF453A',
-            backgroundColor: 'rgba(255, 69, 58, 0.1)',
-            fill: true,
-            tension: 0.35,
-            borderWidth: 2,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { labels: { color: '#8E8E93', font: { size: 11 } } },
-        },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: '#8E8E93', font: { size: 10 } } },
-          y: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#8E8E93', font: { size: 10 } },
-          },
-        },
-      },
-    });
+    const keys = Array.from({ length: 6 }, (_, i) => shift(this.selectedMonth, i - 5));
+    const sums = (type) =>
+      keys.map((k) => Money.total(this.getTransactionsForMonth(k).filter((t) => t.type === type)));
+    Trends.mount(
+      'cashflow',
+      $('chart-cashflow'),
+      Trends.flows(keys, sums('income'), sums('expense'), false, this.validMonths(keys)),
+    );
   }
-
+  validMonths(keys) {
+    const totals = this.ledgerEngine.index().totals;
+    return keys.map(
+      (k) =>
+        k < month() && (this.p.review[k] === 'yes' || (this.p.review[k] !== 'skip' && totals.has(k))),
+    );
+  }
   renderCategoryDonutChart(currentTxs) {
     const ctx = document.getElementById('chart-categories').getContext('2d');
     if (this.charts.categories) this.charts.categories.destroy();
@@ -1270,6 +1202,7 @@ class FinanceApp extends FinanceCore {
         cutout: '70%',
       },
     });
+    Trends.distribution('categories', ctx.canvas);
   }
 
   renderTransactionsTable() {
@@ -1396,7 +1329,25 @@ class FinanceApp extends FinanceCore {
     }
     emptyState.classList.add('hidden');
 
+    let lastDate = '';
+    const grouped = $('tx-group').checked;
+    tbody.closest('table').classList.toggle('grouped', grouped);
     txs.forEach((tx) => {
+      if (grouped && lastDate !== tx.date) {
+        const head = tbody.insertRow();
+        head.className = 'day-head';
+        const th = document.createElement('th');
+        th.colSpan = 6;
+        th.scope = 'rowgroup';
+        th.textContent = new Date(tx.date + 'T12:00').toLocaleDateString('es-ES', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+        head.append(th);
+        lastDate = tx.date;
+      }
       const cat = this.db.categories.find((c) => c.id === tx.category) || {
         icon: '🏷️',
         name: 'Sin categoría',
@@ -1415,7 +1366,7 @@ class FinanceApp extends FinanceCore {
                         </td>
                         <td class="p-3.5 text-gray-300">
                             <span class="px-2 py-0.5 rounded-md bg-white/10 text-[11px]">
-                                ${escapeHTML(cat.icon)} ${escapeHTML(cat.name)}
+                                <span class="tx-icon">${escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}
                             </span>
                         </td>
                         <td class="p-3.5 text-gray-400 text-[11px]">${escapeHTML(recurrenceLabel)}</td>
@@ -3278,12 +3229,11 @@ class FinanceApp extends FinanceCore {
 
   setCategoryTrendRange(range) {
     this.categoryTrendRange = range;
+    safeStorageSet('gf.range.category', String(range));
     this.renderCategoryTrend();
   }
 
-  // Barras verticales con el gasto mensual de una categoría y una línea con su media mensual.
-  // El periodo (3, 6 o 12 meses) termina en el mes seleccionado. La media se calcula desde el primer
-  // mes con gasto en la categoría y no cuenta el mes en curso, que está incompleto.
+  // Desde el primer gasto de la categoría, con los meses validados.
   renderCategoryTrend() {
     const select = document.getElementById('cat-trend-select');
     const canvas = document.getElementById('chart-category-trend');
@@ -3294,7 +3244,7 @@ class FinanceApp extends FinanceCore {
     if (!this.charts) this.charts = {};
 
     const fmt = (value) => this.formatCurrency(value);
-    const rangeSetting = [3, 6, 12].includes(this.categoryTrendRange) ? this.categoryTrendRange : 12;
+    const rangeSetting = this.categoryTrendRange ?? 12;
     document.querySelectorAll('#cat-trend-range-group button').forEach((button) => {
       const active = Number(button.dataset.range) === rangeSetting;
       button.setAttribute('aria-pressed', String(active));
@@ -3309,6 +3259,7 @@ class FinanceApp extends FinanceCore {
       }
       this._categoryTrendSignature = null;
       wrap.classList.add('hidden');
+      if (wrap.closest('.gf-trend')) wrap.closest('.gf-trend').hidden = true;
       empty.classList.remove('hidden');
       empty.textContent = message;
       canvas.setAttribute('aria-label', message);
@@ -3368,34 +3319,14 @@ class FinanceApp extends FinanceCore {
       .join('');
     select.value = selectedId;
 
-    // Meses del periodo (3, 6 o 12): terminan en el mes seleccionado.
-    const [endYear, endMonth] = this.selectedMonth.split('-').map(Number);
-    const endIndex = endYear * 12 + (endMonth - 1);
-    const keyOfIndex = (index) =>
-      `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
-    const startIndex = endIndex - rangeSetting + 1;
-
-    const monthNames = [
-      'Ene',
-      'Feb',
-      'Mar',
-      'Abr',
-      'May',
-      'Jun',
-      'Jul',
-      'Ago',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dic',
-    ];
-    const keys = [];
-    const labels = [];
-    const values = [];
-    for (let index = startIndex; index <= endIndex; index++) {
-      const key = keyOfIndex(index);
-      keys.push(key);
-      labels.push(`${monthNames[index % 12]} ${String(Math.floor(index / 12)).slice(-2)}`);
+    const firstCategory = allExpenses
+      .filter((t) => belongs(t, selectedId))
+      .map((x) => x.date.slice(0, 7))
+      .sort()[0];
+    const keys = this.interval(rangeSetting, 'category', firstCategory);
+    const labels = keys.map(keyLabel),
+      values = [];
+    for (const key of keys) {
       values.push(
         Money.total(
           this.getTransactionsForMonth(key).filter(
@@ -3411,146 +3342,49 @@ class FinanceApp extends FinanceCore {
       return showEmpty('Esta categoría no tiene gasto en el periodo seleccionado.');
     }
 
-    // Media mensual desde el primer mes con gasto, sin el mes en curso (incompleto).
-    const currentKey = this.monthKeyFromDate(new Date());
-    const averageValues = values.slice(firstSpend);
-    const averageKeys = keys.slice(firstSpend);
-    let excludedCurrent = false;
-    if (averageKeys.length > 1 && averageKeys[averageKeys.length - 1] === currentKey) {
-      averageValues.pop();
-      excludedCurrent = true;
-    }
-    const average = Money.divide(
-      Money.total(averageValues, (v) => v),
-      averageValues.length,
-    );
+    const mask = this.validMonths(keys).map((v, i) => v && keys[i] >= firstCategory);
+    const averageValues = values.filter((_, i) => mask[i]);
+    const average = averageValues.length
+      ? Money.divide(
+          Money.total(averageValues, (v) => v),
+          averageValues.length,
+        )
+      : null;
     const maxValue = Math.max(...values);
     const maxLabel = labels[values.indexOf(maxValue)];
     const total = Money.total(values, (v) => v);
-    const summary = `${selected.name}: media de ${fmt(average)} al mes en ${averageValues.length} ${averageValues.length === 1 ? 'mes' : 'meses'}${excludedCurrent ? ' (sin contar el mes en curso, que está incompleto)' : ''}. Máximo ${fmt(maxValue)} en ${maxLabel}. Total del periodo ${fmt(total)}.`;
+    const summary =
+      selected.name +
+      ' · ' +
+      (average === null
+        ? 'Sin meses completos'
+        : fmt(average) + ' al mes (' + averageValues.length + ' meses válidos)') +
+      ' · Máximo ' +
+      fmt(maxValue) +
+      ' en ' +
+      maxLabel +
+      ' · Total ' +
+      fmt(total);
     note.textContent = summary;
     canvas.setAttribute('aria-label', summary);
     wrap.classList.remove('hidden');
     empty.classList.add('hidden');
 
-    const chartTheme = this.getChartTheme();
-    const signature = JSON.stringify([
-      selectedId,
-      labels,
-      values,
-      average,
-      excludedCurrent,
-      chartTheme.isDark,
-    ]);
-    if (this.charts.categoryTrend && this._categoryTrendSignature === signature) return;
-    this._categoryTrendSignature = signature;
-
-    const toRgba = (hex, alpha) => {
-      const match = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
-      if (!match) return `rgba(10, 132, 255, ${alpha})`;
-      const value = parseInt(match[1], 16);
-      return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
-    };
-    const isCurrent = (index) => keys[index] === currentKey;
-    const showLabels = values.length <= 12;
-    const valueLabels = {
-      id: 'categoryTrendValueLabels',
-      afterDatasetsDraw: (chart) => {
-        if (!showLabels) return;
-        const { ctx } = chart;
-        ctx.save();
-        ctx.font =
-          '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
-        ctx.fillStyle = this.getChartTheme().text;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        chart.getDatasetMeta(0).data.forEach((bar, index) => {
-          const value = Number(chart.data.datasets[0].data[index]);
-          if (value > 0) ctx.fillText(fmt(value), bar.x, bar.y - 4);
-        });
-        ctx.restore();
-      },
-    };
-
-    if (this.charts.categoryTrend) {
-      this.charts.categoryTrend.destroy();
-      delete this.charts.categoryTrend;
-    }
-    this.charts.categoryTrend = new Chart(canvas.getContext('2d'), {
-      type: 'bar',
-      plugins: [valueLabels],
-      data: {
-        labels,
-        datasets: [
-          {
-            type: 'bar',
-            label: 'Gasto del mes',
-            data: values,
-            order: 2,
-            borderRadius: 6,
-            maxBarThickness: 48,
-            backgroundColor: values.map((_, index) =>
-              toRgba(selected.color, isCurrent(index) ? 0.35 : 0.8),
+    Trends.mount('categoryTrend', canvas, {
+      keys,
+      series: [['Gasto', values, 1]],
+      mask,
+      title: selected.name,
+      previous: (k) =>
+        k < firstCategory
+          ? null
+          : Money.total(
+              this.getTransactionsForMonth(k).filter(
+                (tx) => tx.type === 'expense' && belongs(tx, selectedId),
+              ),
             ),
-            borderColor: values.map((_, index) =>
-              isCurrent(index) ? toRgba(selected.color, 0.9) : 'transparent',
-            ),
-            borderWidth: values.map((_, index) => (isCurrent(index) ? 1.5 : 0)),
-          },
-          {
-            type: 'line',
-            label: `Media: ${fmt(average)}`,
-            data: values.map(() => average),
-            order: 1,
-            borderColor: '#FF9F0A',
-            backgroundColor: '#FF9F0A',
-            borderWidth: 2,
-            borderDash: [6, 6],
-            pointRadius: 0,
-            pointHoverRadius: 0,
-            fill: false,
-            tension: 0,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        layout: { padding: { top: showLabels ? 18 : 4 } },
-        plugins: {
-          legend: {
-            labels: {
-              color: chartTheme.muted,
-              font: { size: 11 },
-              usePointStyle: true,
-              pointStyle: 'circle',
-            },
-          },
-          tooltip: {
-            callbacks: {
-              label: (context) =>
-                context.dataset.type === 'line'
-                  ? context.dataset.label
-                  : `${context.dataset.label}: ${fmt(context.parsed.y)}${isCurrent(context.dataIndex) ? ' (mes en curso, incompleto)' : ''}`,
-            },
-          },
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { color: chartTheme.muted, font: { size: 10 }, maxRotation: 0, autoSkip: true },
-          },
-          y: {
-            beginAtZero: true,
-            grid: { color: chartTheme.grid },
-            ticks: { color: chartTheme.muted, font: { size: 10 }, callback: (value) => fmt(value) },
-          },
-        },
-      },
     });
   }
-
   toggleCategoryExpenseDetail(index) {
     const row = (this.categoryExpenseRows || [])[index];
     if (!row) return;
@@ -3733,6 +3567,7 @@ class FinanceApp extends FinanceCore {
 
   setMonthlySummaryRange(range) {
     this.monthlySummaryRange = range;
+    safeStorageSet('gf.range.summary', String(range));
     this.renderMonthlySummaryTab();
     const scroller = document.querySelector('#tab-monthly-summary .ms-scroll');
     if (scroller) scroller.scrollTop = 0;
@@ -3763,7 +3598,8 @@ class FinanceApp extends FinanceCore {
       (t) => typeof t.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(t.date),
     );
 
-    if (transactions.length === 0) {
+    if (transactions.length === 0 && !Object.values(this.p.review).includes('yes')) {
+      if ($('ms-averages')) $('ms-averages').textContent = '';
       emptyState.classList.remove('hidden');
       return;
     }
@@ -3788,7 +3624,10 @@ class FinanceApp extends FinanceCore {
       .map((tx) => String(tx.date || '').slice(0, 7))
       .filter((key) => /^\d{4}-\d{2}$/.test(key) && key <= currentMonthKey)
       .sort();
-    const firstMonth = ownMonthKeys.length ? ownMonthKeys[0] : currentMonthKey;
+    const reviewed = Object.keys(this.p.review).filter(
+      (k) => k <= currentMonthKey && this.p.review[k] === 'yes',
+    );
+    const firstMonth = [ownMonthKeys[0] || currentMonthKey, ...reviewed].sort()[0];
     const lastMonth = currentMonthKey;
     const [firstYear, firstMonthNumber] = firstMonth.split('-').map(Number);
     const [lastYear, lastMonthNumber] = lastMonth.split('-').map(Number);
@@ -3839,9 +3678,18 @@ class FinanceApp extends FinanceCore {
     // Periodo mostrado: últimos 6 o 12 meses, o todo el histórico. El balance acumulado
     // siempre se calcula desde el primer mes, aunque solo se muestren los últimos.
     const rangeSetting = this.monthlySummaryRange ?? 12;
-    const visibleRows = rangeSetting > 0 ? rows.slice(0, rangeSetting) : rows;
+    const visibleRows =
+      rangeSetting === -1
+        ? rows.filter((r) => r.monthKey >= this.summaryDates.from && r.monthKey <= this.summaryDates.to)
+        : rangeSetting > 0
+          ? rows.slice(0, rangeSetting + 1)
+          : rows;
+    emptyState.classList.toggle('hidden', !!visibleRows.length);
     const rangeNote = document.getElementById('ms-range-note');
-    const included = this.months(rangeSetting, true).filter((r) => r.used);
+    const visibleKeys = new Set(visibleRows.map((r) => r.monthKey));
+    const included = this.months(rangeSetting > 0 ? rangeSetting : 0, false).filter(
+      (r) => r.used && visibleKeys.has(r.k),
+    );
     let line = $('ms-averages');
     if (!line) {
       line = document.createElement('div');
@@ -3855,7 +3703,7 @@ class FinanceApp extends FinanceCore {
         amt(PeriodReport.summarize(included).balance) +
         ' · ' +
         included.length +
-        ' meses (incluye el actual si tiene datos)'
+        ' meses completos'
       : '';
     if (rangeNote) {
       const baseText = 'Ingresos, gastos, balance mensual y balance acumulado hasta cada mes.';
@@ -4097,6 +3945,7 @@ class FinanceApp extends FinanceCore {
 
   setAnalysisRange(range) {
     this.analysisRange = range;
+    safeStorageSet('gf.range.analysis', String(range));
     this.updateAnalysisRangeButtons();
     this.renderAnalysisCharts();
   }
@@ -4220,64 +4069,24 @@ class FinanceApp extends FinanceCore {
         delete this.charts[key];
       }
     };
-    const makeLineDataset = (label, data, color, fill = false) => ({
-      label,
-      data,
-      borderColor: color,
-      backgroundColor: fill ? `${color}20` : color,
-      borderWidth: 2,
-      pointRadius: 3,
-      pointHoverRadius: 5,
-      tension: 0.3,
-      fill,
-      spanGaps: false,
-    });
-
-    // Periodo de los gráficos de evolución: 6 o 12 meses, o todo el histórico hasta el mes seleccionado.
     const rangeSetting = this.analysisRange ?? 12;
-    const datedKeys = this.getAllTransactions()
-      .map((tx) => String(tx.date || '').slice(0, 7))
-      .filter((key) => /^\d{4}-\d{2}$/.test(key))
-      .sort();
-    const earliestKey = datedKeys.length ? datedKeys[0] : this.selectedMonth;
-    const [earliestYear, earliestMonth] = earliestKey.split('-').map(Number);
-    const spanToEarliest = (selectedYear - earliestYear) * 12 + selectedMonthNumber - earliestMonth + 1;
-    const visibleMonths =
-      rangeSetting > 0 ? rangeSetting : spanToEarliest > 0 ? Math.min(spanToEarliest, 600) : 12;
-
-    // 1. Monthly income, expenses and net balance for the months in the selected range.
-    const visibleRecords = [];
-    for (let i = visibleMonths - 1; i >= 0; i--)
-      visibleRecords.push(monthRecords(new Date(selectedYear, selectedMonthNumber - 1 - i, 1)));
-    destroyChart('analysisCashflow');
-    this.charts.analysisCashflow = new Chart(
-      document.getElementById('chart-analysis-cashflow').getContext('2d'),
-      {
-        type: 'line',
-        data: {
-          labels: visibleRecords.map((r) => formatMonth(r.date)),
-          datasets: [
-            makeLineDataset(
-              'Ingresos',
-              visibleRecords.map((r) => r.income),
-              '#30D158',
-            ),
-            makeLineDataset(
-              'Gastos',
-              visibleRecords.map((r) => r.expenses),
-              '#FF453A',
-            ),
-            makeLineDataset(
-              'Balance mensual',
-              visibleRecords.map((r) => r.balance),
-              '#0A84FF',
-            ),
-          ],
-        },
-        options: baseOptions,
-      },
+    const first = this.getBalanceTransactions()
+      .map((t) => t.date.slice(0, 7))
+      .sort()[0];
+    const keys = this.interval(rangeSetting, 'analysis', first);
+    const visibleRecords = keys.map((k) => monthRecords(new Date(k + '-01T12:00')));
+    const mask = this.validMonths(keys);
+    Trends.mount(
+      'analysisCashflow',
+      $('chart-analysis-cashflow'),
+      Trends.flows(
+        keys,
+        visibleRecords.map((r) => r.income),
+        visibleRecords.map((r) => r.expenses),
+        true,
+        mask,
+      ),
     );
-
     // 2. Expenses by category in the selected month, sorted from highest to lowest.
     const currentTxs = this.getTransactionsForMonth(this.selectedMonth);
     const categoryTotals = this.db.categories
@@ -4366,111 +4175,86 @@ class FinanceApp extends FinanceCore {
       },
     });
 
+    Trends.distribution('analysisCategories', categoryCanvas);
     // 3. Savings rate; months with no income are null rather than misleadingly shown as 0%.
-    destroyChart('analysisSavingsRate');
-    this.charts.analysisSavingsRate = new Chart(
-      document.getElementById('chart-analysis-savings-rate').getContext('2d'),
-      {
-        type: 'line',
-        data: {
-          labels: visibleRecords.map((r) => formatMonth(r.date)),
-          datasets: [
-            makeLineDataset(
-              'Tasa de ahorro',
-              visibleRecords.map((r) => r.savingsRate),
-              '#BF5AF2',
-              true,
-            ),
-            {
-              label: 'Meta 20%',
-              data: visibleRecords.map(() => 20),
-              borderColor: '#8E8E93',
-              backgroundColor: 'transparent',
-              borderDash: [6, 6],
-              borderWidth: 1.5,
-              pointRadius: 0,
-              pointHoverRadius: 0,
-              tension: 0,
-              fill: false,
-            },
-          ],
-        },
-        options: {
-          ...baseOptions,
-          plugins: {
-            ...baseOptions.plugins,
-            tooltip: {
-              callbacks: {
-                label: (context) =>
-                  `${context.dataset.label}: ${context.parsed.y === null ? 'No disponible (sin ingresos)' : `${context.parsed.y.toFixed(1)}%`}`,
-              },
-            },
-          },
-          scales: {
-            ...baseOptions.scales,
-            y: {
-              ...baseOptions.scales.y,
-              ticks: { color: '#8E8E93', font: { size: 10 }, callback: (value) => `${value}%` },
-            },
-          },
-        },
-      },
+    Trends.mount('analysisSavingsRate', $('chart-analysis-savings-rate'), {
+      keys,
+      mask,
+      percent: true,
+      series: [['Tasa de ahorro', visibleRecords.map((r) => r.savingsRate), 3]],
+    });
+    let running = Money.total(
+      this.getBalanceTransactions().filter((t) => t.date.slice(0, 7) < keys[0]),
+      (t) => (t.type === 'income' ? t.amount : -t.amount),
     );
-
-    // 4. Cumulative net balance from the first recorded transaction through the selected month.
-    const validDates = this.getAllTransactions()
-      .map((tx) => String(tx.date || '').slice(0, 7))
-      .filter((key) => /^\d{4}-\d{2}$/.test(key))
-      .sort();
-    const firstKey = validDates.length ? validDates[0] : this.selectedMonth;
-    const [firstYear, firstMonth] = firstKey.split('-').map(Number);
-    const cumulativeRecords = [];
-    let runningBalance = 0;
-    const calculatedMonthCount = (selectedYear - firstYear) * 12 + selectedMonthNumber - firstMonth + 1;
-    if (calculatedMonthCount <= 0) {
-      cumulativeRecords.push({ ...monthRecords(selectedDate), cumulative: 0 });
-    } else {
-      const monthCount = Math.min(calculatedMonthCount, 600);
-      for (let i = 0; i < monthCount; i++) {
-        const date = new Date(firstYear, firstMonth - 1 + i, 1);
-        const record = monthRecords(date);
-        runningBalance = Money.add(runningBalance, record.balance);
-        cumulativeRecords.push({ ...record, cumulative: runningBalance });
-      }
-    }
-    const shownCumulative =
-      rangeSetting > 0 ? cumulativeRecords.slice(-rangeSetting) : cumulativeRecords;
-    destroyChart('analysisCumulative');
-    this.charts.analysisCumulative = new Chart(
-      document.getElementById('chart-analysis-cumulative').getContext('2d'),
-      {
-        type: 'line',
-        data: {
-          labels: shownCumulative.map((r) => formatMonth(r.date)),
-          datasets: [
-            makeLineDataset(
-              'Balance acumulado',
-              shownCumulative.map((r) => r.cumulative),
-              '#FF9F0A',
-              true,
-            ),
-          ],
-        },
-        options: baseOptions,
-      },
-    );
-
-    const rangeNote = document.getElementById('analysis-range-note');
-    if (rangeNote)
-      rangeNote.textContent =
-        rangeSetting > 0
-          ? `Últimos ${rangeSetting} meses hasta el periodo seleccionado.`
-          : 'Todo el histórico hasta el periodo seleccionado.';
-    const cumulativeNote = document.getElementById('analysis-cumulative-note');
-    if (cumulativeNote)
-      cumulativeNote.textContent = `Balance neto acumulado desde el primer mes con movimientos${rangeSetting > 0 ? ` (se muestran los últimos ${rangeSetting} meses)` : ''}.`;
+    const values = visibleRecords.map((r) => (running = Money.add(running, r.balance)));
+    Trends.mount('analysisCumulative', $('chart-analysis-cumulative'), {
+      keys,
+      mask,
+      series: [['Balance acumulado', values, 2]],
+    });
+    $('analysis-range-note').textContent = keyLabel(keys[0]) + ' – ' + keyLabel(keys.at(-1));
+    $('analysis-cumulative-note').textContent = 'Incluye el balance anterior al intervalo mostrado.';
   }
-
+  interval(n, kind, first) {
+    const custom = n === -1 && this[kind + 'Dates'];
+    const end = custom ? custom.to : kind === 'worth' ? month() : this.selectedMonth;
+    let start = custom ? custom.from : n > 0 ? shift(end, 1 - n) : first && first < end ? first : end;
+    const keys = [];
+    for (let k = start; k <= end; k = shift(k, 1)) {
+      keys.push(k);
+      if (k === end) break;
+    }
+    return keys;
+  }
+  rangePref(id, fallback) {
+    const value = safeStorageGet('gf.range.' + id);
+    return ['0', '3', '6', '12'].includes(value) ? Number(value) : fallback;
+  }
+  customPeriod(kind) {
+    const end = ['report', 'summary'].includes(kind) ? month() : this.selectedMonth;
+    const dates = this[kind + 'Dates'] || { from: shift(end, -5), to: end };
+    const d = document.createElement('dialog');
+    d.className = 'graph-dialog dates';
+    d.innerHTML =
+      '<form><strong>Periodo personalizado</strong><label>Desde<input required type="month" min="1900-01" max="' +
+      end +
+      '" value="' +
+      dates.from +
+      '"></label><label>Hasta<input required type="month" min="1900-01" max="' +
+      end +
+      '" value="' +
+      dates.to +
+      '"></label><small>Hasta ' +
+      keyLabel(end) +
+      ' como máximo.</small><div><button type="button">Cancelar</button><button type="submit">Aplicar</button></div></form>';
+    document.body.append(d);
+    d.showModal();
+    this.events.signal.addEventListener('abort', () => d.remove(), { once: true });
+    d.onclose = () => d.remove();
+    d.querySelector('button').onclick = () => d.close();
+    const [a, b] = d.querySelectorAll('input');
+    a.oninput = b.oninput = () => b.setCustomValidity('');
+    d.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      if (
+        ![a.value, b.value].every(
+          (x) => /^\d{4}-(0[1-9]|1[012])$/.test(x) && x >= '1900-01' && x <= end,
+        ) ||
+        a.value > b.value
+      ) {
+        b.setCustomValidity('Comprueba las fechas y su orden.');
+        b.reportValidity();
+        return;
+      }
+      this[kind + 'Dates'] = { from: a.value, to: b.value };
+      d.close();
+      if (kind === 'summary') this.setMonthlySummaryRange(-1);
+      else if (kind === 'report') this.setRange(-1);
+      else if (kind === 'category') this.setCategoryTrendRange(-1);
+      else this.setAnalysisRange(-1);
+    };
+  }
   renderInsightsTab() {
     const currentTxs = this.getTransactionsForMonth(this.selectedMonth);
     const income = Money.total(
@@ -4927,7 +4711,11 @@ Object.assign(FinanceApp.prototype, {
       )
         this.showConflict('La copia local ha cambiado en otra pestaña.');
     });
-    this.range = 6;
+    this.monthlySummaryRange = this.rangePref('summary', 12);
+    this.range = this.rangePref('report', 6);
+    this.analysisRange = this.rangePref('analysis', 12);
+    this.categoryTrendRange = this.rangePref('category', 12);
+    $('tx-group').checked = safeStorageGet('gf.days') === '1';
     this.partial = false;
     this.lastDay = this.localDateInputValue();
     this.dayTimer = setInterval(() => {
@@ -4980,35 +4768,51 @@ Object.assign(FinanceApp.prototype, {
       fn = this['view_' + k];
     root.classList.toggle('hidden', !fn);
 
-    if (!fn) return false;
+    this.charts.netWorth?.destroy();
+    delete this.charts.netWorth;
+    this.charts.overview?.destroy();
+    delete this.charts.overview;
+    this.charts.report?.destroy();
+    delete this.charts.report;
+    if (!fn) {
+      root.replaceChildren();
+      return false;
+    }
     root.innerHTML = fn.call(this);
+    if ($('net-worth')) {
+      const past = Object.keys(this.p.history).sort();
+      const keys = this.interval(0, 'worth', past[0]).filter((k) => k <= month());
+      if (keys.length)
+        Trends.mount('netWorth', $('net-worth'), {
+          keys,
+          series: [
+            ['Patrimonio', keys.map((k) => (k in this.p.history ? this.p.history[k] / 100 : null)), 3],
+          ],
+        });
+    }
+    if ($('trend-main')) {
+      const rows = this.plotRows,
+        report = k === 'averages';
+      const val = (key) => rows.map((r) => (r.has || r.used ? r[key] / 100 : null));
+      Trends.mount(
+        report ? 'report' : 'overview',
+        $('trend-main'),
+        Trends.flows(
+          rows.map((r) => r.k),
+          val('i'),
+          val('e'),
+          report,
+          rows.map((r) => r.used && (r.k < month() || (report && this.partial))),
+        ),
+      );
+    }
     return true;
   },
   chart(rows) {
-    if (!rows.length) return empty('Aún no hay meses con datos.');
-    let max = Math.max(1, ...rows.flatMap((r) => [r.i, r.e]));
-    return (
-      '<div class="plot">' +
-      rows
-        .map(
-          (r) =>
-            '<div title="' +
-            keyLabel(r.k) +
-            ' · ' +
-            amt(r.i) +
-            ' / ' +
-            amt(r.e) +
-            '"><div><i style="height:' +
-            (100 * r.i) / max +
-            '%"></i><i style="height:' +
-            (100 * r.e) / max +
-            '%"></i></div><small>' +
-            keyLabel(r.k).replace(' de ', ' ').slice(0, 3) +
-            '</small></div>',
-        )
-        .join('') +
-      '</div><div class="legend">● Ingresos <span>● Gastos</span></div>'
-    );
+    this.plotRows = rows.slice();
+    return rows.length
+      ? '<div><canvas id="trend-main"></canvas></div>'
+      : empty('Aún no hay meses con datos.');
   },
   view_home() {
     let z = this.plan(),
@@ -5057,7 +4861,7 @@ Object.assign(FinanceApp.prototype, {
       '<div class="duo">' +
       box(
         'Ingresos y gastos',
-        this.chart(this.months(6, true)) +
+        this.chart(this.months(7, true)) +
           row(
             'Gasto medio · ' + h.length + ' meses completos',
             h.length ? amt(PeriodReport.summarize(h).expense) : '—',
@@ -5143,19 +4947,39 @@ Object.assign(FinanceApp.prototype, {
     );
   },
   view_averages() {
-    let rows = this.months(this.range, this.partial),
-      h = rows.filter((r) => r.used),
+    let rows = this.range === -1 ? [] : this.months(this.range, this.partial);
+    if (this.range === -1) {
+      const all = this.ledgerEngine.index().totals;
+      rows = this.interval(-1, 'report').map((k) => {
+        const x = all.get(k),
+          state = this.p.review[k];
+        return {
+          k,
+          i: x?.i || 0,
+          e: x?.e || 0,
+          state,
+          has: !!x,
+          used: state === 'yes' || (state !== 'skip' && !!x),
+        };
+      });
+    }
+    if (!this.partial)
+      rows.forEach((r) => {
+        if (r.k === month()) r.used = false;
+      });
+    let h = rows.filter((r) => r.used),
       n = h.length,
       averages = PeriodReport.summarize(h);
     return (
       box(
         'Promedios mensuales',
         '<div class="split">' +
-          [6, 12, 0]
+          [3, 6, 12, 0]
             .map((x) =>
               btn(x ? x + ' meses' : 'Todo', 'setRange(' + x + ')', x === this.range ? 'primary' : ''),
             )
             .join('') +
+          btn('Personalizado', "customPeriod('report')", this.range === -1 ? 'primary' : '') +
           '<label><input type="checkbox" ' +
           (this.partial ? 'checked' : '') +
           ' onchange="app.partial=this.checked;app.renderAll()"> Incluir mes actual</label></div>' +
@@ -5175,8 +4999,7 @@ Object.assign(FinanceApp.prototype, {
       ) +
       box(
         'Evolución mensual',
-        this.chart(h.slice(-12)) +
-          note('Gráfico de hasta 12 meses incluidos. El promedio utiliza todo el periodo seleccionado.'),
+        this.chart(!this.partial && this.range !== -1 ? [...rows, ...this.months(1, true)] : rows),
       ) +
       box(
         'Revisión del historial',
@@ -5218,6 +5041,7 @@ Object.assign(FinanceApp.prototype, {
   },
   setRange(n) {
     this.range = n;
+    safeStorageSet('gf.range.report', String(n));
     this.renderAll();
   },
 
@@ -5558,24 +5382,7 @@ Object.assign(FinanceApp.prototype, {
       ) +
       box(
         'Evolución mensual',
-        '<div class="trend">' +
-          Object.entries(this.p.history)
-            .sort()
-            .slice(-12)
-            .map(
-              ([k, v]) =>
-                '<span title="' +
-                esc(k) +
-                ' · ' +
-                amt(v) +
-                '" style="height:' +
-                (Math.abs(v) * 100) / Math.max(1, ...Object.values(this.p.history).map(Math.abs)) +
-                '%;background:' +
-                (v < 0 ? 'var(--bad)' : 'var(--action)') +
-                '"></span>',
-            )
-            .join('') +
-          '</div>' +
+        (Object.keys(this.p.history).length ? '<div><canvas id="net-worth"></canvas></div>' : '') +
           note('Registra una valoración por mes. Volver a registrarla actualiza el mes actual.') +
           Object.entries(this.p.history)
             .sort()

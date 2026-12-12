@@ -34,6 +34,14 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Bloqueo manual o por inactividad con retorno a la vista anterior. Acciones separadas para cerrar y cambiar de bóveda.
 - Nueva identidad visual, menú por áreas, navegación secundaria y barra inferior en móviles. Pruebas de acceso y reapertura.
 
+## 2.4 · Gráficos interactivos, medias móviles y lista de movimientos
+
+- Líneas, barras y áreas en las series temporales, ampliación, leyenda interactiva y preferencias por gráfico. Se conservan las distribuciones por categorías.
+- Media discontinua del periodo y medias móviles de 3, 6 o 12 meses consecutivos válidos. Se consulta el historial anterior a la vista cuando es necesario. El mes en curso se marca con un asterisco y se excluye por defecto.
+- Intervalos de 3, 6 y 12 meses, historial completo y fechas personalizadas en Informes. Patrimonio con valores negativos y huecos para valoraciones ausentes.
+- Separadores finos, importes alineados, filtros y agrupación por día. Ajustes de tablas, tarjetas, formularios, financiación, modo oscuro y diseño móvil.
+- Pruebas de interacción y navegación por 19 vistas. Verificación de compatibilidad de ida y vuelta con la 2.3 mediante datos ficticios.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -43,3 +51,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.1 | `8627de26a2ae7a8e16c6726c2ecacde3f0065af4c0851ced6f3768dfd34daa4b` |
 | 2.2 | `72ea7037355055197245150d10b25f24aa7a95f54ffbd42ac7beded7000de41b` |
 | 2.3 | `05a4bca5edb25a0c3a7eb447ff780f3c12cf1c3777261912575003c00c25842b` |
+| 2.4 | `3053fea0f710fe93d53a342b3e13d43b7905a4b89c807484d58b0deabf71e3e9` |

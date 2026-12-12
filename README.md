@@ -1,4 +1,4 @@
-# Gestor Financiero 2.3
+# Gestor Financiero 2.4
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
 

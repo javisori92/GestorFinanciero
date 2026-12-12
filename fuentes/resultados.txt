@@ -1,4 +1,4 @@
 Chromium 133.0.6943.0
-{"n":10000,"index":4.2,"reports":0.2,"validation":9.8,"home":21.7,"list":48.6,"encrypt":76,"mb":5.18,"rows":100,"balance":1000000}
-{"n":50000,"index":22.8,"reports":0.2,"validation":41.4,"home":107.7,"list":39.9,"encrypt":313,"mb":26.22,"rows":100,"balance":5000000}
-{"n":100000,"index":32.3,"reports":0.1,"validation":84.5,"home":180,"list":47,"encrypt":720,"mb":52.52,"rows":100,"balance":10000000}
+{"n":10000,"index":4.6,"reports":0.3,"validation":9.6,"home":27.9,"list":39.9,"encrypt":55,"mb":5.18,"rows":100,"balance":1000000}
+{"n":50000,"index":26.4,"reports":0.1,"validation":50.8,"home":126.8,"list":45.3,"encrypt":266,"mb":26.22,"rows":100,"balance":5000000}
+{"n":100000,"index":32.4,"reports":0.1,"validation":94.9,"home":203.2,"list":50.7,"encrypt":537,"mb":52.52,"rows":100,"balance":10000000}
