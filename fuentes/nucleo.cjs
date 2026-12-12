@@ -14,6 +14,8 @@ const files = [
   'CryptoVaultEngine',
   'Ledger',
   'Journal',
+  'Sync',
+  'Recovery',
   'FinanceCore',
 ];
 const source = files
@@ -21,6 +23,6 @@ const source = files
   .join('\n');
 module.exports = vm.compileFunction(
   source +
-    ';return {Decision,Planning,Outlook,FinanceCore,Money,LoanEngine,LedgerEngine,FinanceMath,PeriodReport,CryptoVaultEngine,shift,Journal,Integrity,Schema,VaultReader}',
+    ';return {Sync,Recovery,Decision,Planning,Outlook,FinanceCore,Money,LoanEngine,LedgerEngine,FinanceMath,PeriodReport,CryptoVaultEngine,shift,Journal,Integrity,Schema,VaultReader}',
   ['Decimal'],
 )(require('./vendor/decimal.js'));

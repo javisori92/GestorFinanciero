@@ -35,6 +35,7 @@ class FinanceApp extends FinanceCore {
     this.access = new Access(this);
     this.startPlus();
     this.work = new FinanceWorkspace(this);
+    this.recovery = new Recovery(this);
     this.outlook = new OutlookUI(this);
     this.planning = new PlanningUI(this);
     this.decide = new DecisionUI(this);
@@ -5570,10 +5571,18 @@ Object.assign(FinanceApp.prototype, {
           btn('Reintentar guardado', 'saveData()') +
           btn('Desvincular archivo', 'detach()'),
       ) +
+      (this.demo
+        ? ''
+        : box(
+            'Verificar y restaurar',
+            note(
+              'Comprueba un archivo externo sin cambiar tus datos. Para restaurarlo necesitarás su contraseña original.',
+            ) + btn('Verificar archivo .vault', 'recovery.open()', 'primary'),
+          )) +
       box(
         'Versiones anteriores',
         note(
-          'Hasta 12 instantáneas cifradas de este navegador, incluidas otras bóvedas y versiones con contraseñas anteriores. Descarga la que necesites y ábrela con su contraseña desde la pantalla inicial.',
+          'Hasta 12 instantáneas cifradas de este navegador, incluidas otras bóvedas y versiones con contraseñas anteriores. Verifica una versión para consultar su contenido antes de restaurarla.',
         ) + '<div id="archives">Consultando…</div>',
         btn('Borrar historial', 'clearArchives()'),
       ) +
@@ -5642,7 +5651,8 @@ Object.assign(FinanceApp.prototype, {
             .map((x) =>
               row(
                 new Date(x.key).toLocaleString('es-ES'),
-                btn('Descargar .vault', 'recover(' + x.key + ')'),
+                btn('Verificar', 'recovery.open(' + x.key + ')') +
+                  btn('Descargar .vault', 'recover(' + x.key + ')'),
               ),
             )
             .join('') || empty('Aún no hay copias.');

@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Los números de la primera columna identifican los diez puntos originales. El orden de entrega prioriza la gestión diaria. Las versiones posteriores a la 2.9 son propuestas.
+Los números de la primera columna identifican los diez puntos originales. El orden de entrega prioriza la gestión diaria. Las versiones posteriores a la 2.10 son propuestas.
 
 | Punto | Área | Versión | Estado y alcance |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Los números de la primera columna identifican los diez puntos originales. El or
 | 7 | Suscripciones | 2.8 | Disponible. Coste equivalente, renovaciones, cambios de precio y ahorro al cancelar. |
 | 3 | Simuladores de decisiones | 2.9 | Disponible. Simulador de compra con costes de uso, reventa y comparación de alternativas. |
 | 8 | Gráficos avanzados | 2.9 | Disponible. Comparación interanual, mapa de calor, flujos de dinero, acceso al detalle y exportación PDF. |
-| 10 | Seguridad y arquitectura | 2.10 | Pendiente. Restauración con vista previa, verificación de copias, migraciones y automatización de pruebas en GitHub Actions. |
+| 10 | Seguridad y arquitectura | 2.10 | Disponible. Restauración con vista previa, verificación de copias, migraciones y automatización de pruebas en GitHub Actions. |
 
 ## Objetivo 3.0
 

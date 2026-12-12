@@ -77,6 +77,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Comparación interanual, mapa diario de gastos y flujos por categoría con acceso a movimientos.
 - Exportación local de un informe PDF A4 y pruebas de cálculo, navegación y descarga. Sin cambios en el formato de la bóveda.
 
+## 2.10 · Verificación, restauración y migraciones
+
+- Vista previa de instantáneas y archivos externos, comparación por movimiento y restauración local con relectura de la copia anterior.
+- Huellas SHA-256 para nuevas instantáneas, comprobación del cifrado y avisos de integridad. Migraciones por pasos con el esquema 3 y el contenedor 2.
+- Pruebas de recuperación, compatibilidad y automatización en GitHub Actions.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -92,3 +98,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.7 | `eb4645006fa55a46a4e72f5555c07848eea98560dda5926bdf1b54bb9545d444` |
 | 2.8 | `bcb04e2934d8166233a6eecb0b442748e9780d5cfa525337267ec3743c57e8d5` |
 | 2.9 | `9216de3e2f64ea1f9eb1808c5badc92bc96f96e4971748b6764853aa836253f7` |
+| 2.10 | `a61c3e62a22ec4a43a9050607c0b4575339dc8a8a5c7978533846e37ee103d55` |

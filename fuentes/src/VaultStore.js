@@ -6,14 +6,16 @@ class VaultStore {
     const old = payload || (await Sync.read());
     if (!old || this.ctx.demo) return;
     try {
-      await Versions.run('readwrite', (s, a) => {
-        if (a.at(-1)?.data === old) return;
+      const digest = await Sync.hash(old);
+      const key = await Versions.run('readwrite', (s, a) => {
         let k = Math.max(Date.now(), (a.at(-1)?.key || 0) + 1);
 
-        s.put({ key: k, data: old });
+        const saved = s.put({ key: k, data: old, digest });
         for (const v of a.slice(0, Math.max(0, a.length - 11))) s.delete(v.key);
+        return saved;
       });
       this.ctx.archiveFail = false;
+      return key;
     } catch {
       this.ctx.archiveFail = true;
     }

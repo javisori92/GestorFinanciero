@@ -1,4 +1,4 @@
-# Gestor Financiero 2.9
+# Gestor Financiero 2.10
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.9.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.10.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -131,3 +131,20 @@ Decision.cost recibe importes en céntimos y un periodo de uso en meses. El cost
 Decision.report incluye los movimientos confirmados. Compara los doce meses hasta el cierre seleccionado con sus equivalentes del año anterior. Para el mes en curso aplica el mismo límite de día a ambos años. El PDF se genera localmente con páginas A4 rasterizadas y sin cifrar. El PDF incluye las tres magnitudes y representa los gastos con barras.
 
 Ejecuta node decisiones.cjs y, después de compilar, node explorar.cjs con Playwright y Chromium.
+
+## Versión 2.10
+
+Recovery.inspect descifra en memoria, recorre los pasos de Schema, normaliza mediante VaultReader y aplica Integrity.check. Una versión futura o un fallo estructural detienen el proceso. Las advertencias de referencias se muestran para revisión. La comparación de movimientos emplea identificadores y campos del registro. Las cuentas, etiquetas y justificantes se sustituyen con la bóveda completa.
+
+Las instantáneas nuevas incluyen una huella SHA-256 del texto cifrado en IndexedDB. La huella se guarda junto a la copia, por lo que no demuestra su procedencia. La autenticación del cifrado se comprueba también en las copias anteriores. El diálogo de restauración protege la versión activa mediante archivo y relectura, comprueba los conflictos antes de guardar y mantiene el contenido cifrado original. Las migraciones se materializan en el siguiente guardado.
+
+Pruebas locales con Node.js 24 desde fuentes
+
+```sh
+node compilar.cjs
+cmp Gestor_Financiero_2.10.html ../index.html
+node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
+CHROME=/ruta/a/chromium node recuperar.cjs
+```
+
+La última prueba requiere Playwright. El flujo de GitHub Actions ejecuta también las pruebas de navegación e importación con datos ficticios. El trabajo no requiere archivos personales ni credenciales de bóveda.

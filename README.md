@@ -1,6 +1,12 @@
-# Gestor Financiero 2.9
+# Gestor Financiero 2.10
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Verificar y restaurar en la 2.10
+
+Desde **Recuperar copia** o **Mi bóveda → Copias y papelera**, selecciona una versión del navegador o un archivo externo y escribe la contraseña que tenía entonces. Puedes cerrar la vista previa sin cambios. Con la bóveda abierta también verás cuántos movimientos se añadirían, cambiarían o desaparecerían.
+
+**Restaurar copia local** sustituye toda la copia activa del navegador tras archivar la anterior. El archivo externo no cambia. Vuelve a abrir la copia restaurada con su contraseña original y guarda un nuevo archivo si quieres conservarla fuera del navegador. Se mantienen hasta doce instantáneas locales. Conserva además una copia externa.
 
 ## Comparar compras y explorar datos en la 2.9
 

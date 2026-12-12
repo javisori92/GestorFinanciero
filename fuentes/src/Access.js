@@ -243,6 +243,7 @@ class Access {
       this.screen(
         this.back() +
           '<h2>Recuperar copia</h2><p>Elige una versión y utiliza la contraseña que tenía en esa fecha.</p>' +
+          accessButton('Verificar archivo .vault', 'shield-halved', 'backup()', 'link') +
           (!items.length
             ? '<p class="neutral">Aún no hay versiones anteriores en este navegador.</p>'
             : '') +
@@ -267,18 +268,8 @@ class Access {
       this.error('El navegador no permite consultar las copias anteriores.');
     }
   }
-  async backup(k) {
-    try {
-      let v = await Versions.get(k);
-      this.unlock({
-        raw: v.data,
-        name: 'Copia del ' + new Date(k).toLocaleString('es-ES'),
-        kind: 'backup',
-        token: Sync.token(),
-      });
-    } catch {
-      this.error('La versión ya no está disponible.');
-    }
+  backup(k) {
+    this.a.recovery.open(k);
   }
   back() {
     return accessButton('Volver', 'arrow-left', 'welcome()', 'link back');

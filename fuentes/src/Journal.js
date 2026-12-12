@@ -146,20 +146,39 @@ class Journal {
   }
 }
 class Schema {
-  static version = 3;
-  static migrate(raw) {
-    if (!raw || typeof raw !== 'object') throw Error('Datos de bóveda incorrectos.');
+  static steps = [
+    {
+      label: 'Crear el libro de cuentas',
+      apply(db) {
+        db.plus ??= Ledger.read();
+      },
+    },
+    {
+      label: 'Iniciar el historial y la revisión',
+      apply(db) {
+        db.audit ??= [];
+        db.revision ??= 0;
+      },
+    },
+  ];
+  static get version() {
+    return this.steps.length + 1;
+  }
+  static origin(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      throw Error('Datos de bóveda incorrectos.');
     const old = raw.schemaVersion ?? (raw.plus ? 2 : 1);
     if (!Number.isInteger(old) || old < 1 || old > this.version || raw.plus?.version > 2)
       throw Error('Versión incompatible. Actualiza el gestor antes de abrir este archivo.');
+    return old;
+  }
+  static route(raw) {
+    return this.steps.slice(this.origin(raw) - 1);
+  }
+  static migrate(raw) {
+    const steps = this.route(raw);
     const next = { ...raw };
-    for (let n = old; n < this.version; n++) {
-      if (n === 1) next.plus ??= Ledger.read();
-      if (n === 2) {
-        next.audit ??= [];
-        next.revision ??= 0;
-      }
-    }
+    for (const step of steps) step.apply(next);
     next.schemaVersion = this.version;
     if (
       !Number.isSafeInteger(next.revision) ||

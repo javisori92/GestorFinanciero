@@ -2404,3 +2404,28 @@ html.dark #ibError {
 #tab-plus .bar29 {
   grid-template-columns: minmax(0, 1fr) 118px;
 }
+#check210:not([hidden]),
+.summary210 {
+  display: grid;
+  gap: 12px;
+}
+#check210[hidden] {
+  display: none !important;
+}
+.summary210 {
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+.summary210 code {
+  display: block;
+  white-space: normal;
+  word-break: break-all;
+  font-size: 12px;
+}
+.summary210 summary {
+  cursor: pointer;
+}
+#status210 {
+  font-size: 13px;
+  margin-top: 12px;
+}
