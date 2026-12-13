@@ -13,10 +13,10 @@ const assert = require('node:assert/strict');
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
     });
     await p.route('https://localhost/**', (r) =>
-      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.13.1.html', contentType: 'text/html' }),
+      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.13.2.html', contentType: 'text/html' }),
     );
     await p.goto('https://localhost/');
-    const check = async (sel, top = 28) => {
+    const check = async (sel, top = 0) => {
       const box = await p.locator(sel).first().boundingBox();
       assert.ok(
         box && box.y >= top && box.y + box.height <= p.viewportSize().height + 1,
@@ -34,17 +34,23 @@ const assert = require('node:assert/strict');
       [640, 740],
     ]) {
       await p.setViewportSize({ width, height });
-      await check('#app-container > main > header');
-      if (width > 720) await check('#brand');
+      const header = p.locator('#app-container > main > header');
+      assert.equal((await header.boundingBox()).y, 0);
+      await p.evaluate(() => document.documentElement.style.setProperty('--safe-top', '24px'));
+      assert.equal((await header.boundingBox()).y, 24);
+      await check('#app-container > main > header', 24);
+      if (width > 720) await check('#brand', 24);
       else await check('#dock');
       await p.click(width > 720 ? '#quick-add-transaction-btn' : '#dock [data-key=add]');
       await p.waitForSelector('#tx-form');
-      await check('#txTitle212');
+      await check('#txTitle212', 24);
       await p.keyboard.press('Escape');
       await p.waitForSelector('#tx-form', { state: 'detached' });
       await p.evaluate(() => app.fileMenu());
-      await check('#editor');
+      await check('#editor', 24);
       await p.keyboard.press('Escape');
+      await p.evaluate(() => document.documentElement.style.removeProperty('--safe-top'));
+      assert.equal((await header.boundingBox()).y, 0);
       console.log(width, height, 'OK');
     }
   } finally {

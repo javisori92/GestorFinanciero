@@ -3006,12 +3006,9 @@ html.dark #ibError {
   }
 }
 
-/* 2.13.1 · iPadOS puede comunicar un margen de cero incluso con la barra superpuesta. */
+/* El navegador delimita el área visible. Solo se añade el margen que comunique el sistema. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
-}
-html.ipad {
-  --safe-top: max(28px, env(safe-area-inset-top, 0px));
 }
 body.h-screen {
   height: 100dvh;

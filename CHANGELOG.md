@@ -126,6 +126,11 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Espacio superior mínimo de 28 px en iPad para evitar que la hora y la batería tapen la cabecera. Se respeta el margen del sistema cuando es mayor.
 - Ajustes en la pantalla de apertura, avisos y ventanas superpuestas. Pruebas simuladas en vertical, horizontal y ventana estrecha.
 
+## 2.13.2 · Ajuste de la cabecera en iPad
+
+- Eliminado el margen fijo de 28 px y la detección de iPad. El navegador delimita la zona visible y la cabecera respeta el espacio que indique el sistema.
+- Pruebas en cinco tamaños con margen superior de cero y con una zona segura simulada de 24 px.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -149,3 +154,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.12 | `880a679de2a8ddaca3b2a9086179330434ebd4ae9a9c469603dd51fccdeca8eb` |
 | 2.13 | `585b416f26af3b9cb542eb179c0e3b67168fce2cda64cfd4f2da27d213212ee9` |
 | 2.13.1 | `6739991f70d64eec27418a3aa7e0831d0981cec7bdb26b961c3946998addf115` |
+| 2.13.2 | `2839b4d880613354c799d67e77f1e0d243492130cbde1134107217d039edd5de` |
