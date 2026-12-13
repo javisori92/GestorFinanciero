@@ -1,6 +1,10 @@
-# Gestor Financiero 2.11
+# Gestor Financiero 2.11.1
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Abrir una bóveda desde Safari en la 2.11.1
+
+Pulsa **Abrir archivo .vault** y selecciona el documento en Archivos. Si se ofrecen varias fuentes, elige **Seleccionar archivo** o **Explorar**. El selector web permite elegir extensiones personalizadas y el gestor comprueba el contenido antes de abrir la bóveda. Safari trabaja con una copia local. Exporta un .vault para llevarte los cambios.
 
 ## Guardado y copias en la 2.11
 

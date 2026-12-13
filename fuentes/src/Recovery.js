@@ -101,7 +101,7 @@ class Recovery {
       '<form id="check210">' +
         (local
           ? note('Copia del ' + new Date(key).toLocaleString('es-ES'))
-          : '<label>Archivo cifrado<input required type="file" id="file210" accept=".vault"></label>') +
+          : '<label>Archivo cifrado<input required type="file" id="file210"></label>') +
         '<label>Contraseña de la copia<input required autocomplete="off" type="password" id="pw210"></label><button class="act primary">Verificar y previsualizar</button></form><div id="preview210"></div><p role="status" id="status210"></p>',
     );
     const form = $('check210'),
@@ -123,7 +123,9 @@ class Recovery {
       const pw = $('pw210').value;
       $('pw210').value = '';
       try {
-        const v = local ? await Versions.get(key) : { data: await $('file210').files[0].text() };
+        const v = local
+          ? await Versions.get(key)
+          : { data: await Access.readVault($('file210').files[0]) };
         if (!v?.data) throw Error('Copia vacía o no disponible.');
         const result = await Recovery.inspect(v.data, pw, v.digest);
         if (!live() || a.checkAutoLock()) return;

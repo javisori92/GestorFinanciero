@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.11.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.11.1.html')).href;
   async function session() {
     let p = await context.newPage();
     p.on('pageerror', (e) => errors.push(e.message));

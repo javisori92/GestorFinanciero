@@ -101,6 +101,11 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Instantáneas binarias cifradas en el historial del navegador y reconstrucción del archivo .vault con comprobación de huella.
 - Pruebas de cola, conservación de datos e integridad y medición reproducible con historiales sintéticos.
 
+## 2.11.1 · Selección de archivos en Safari
+
+- Apertura y recuperación mediante el selector web sin filtro de extensión. Comprobación inicial del formato y aviso de archivo incorrecto.
+- Prueba móvil en Chromium y WebKit con una bóveda sin tipo MIME específico. No se modifica el cifrado.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -120,3 +125,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.10.1 | `88296850643217bc2f3cf866411c95b5f281ce1bfb192da4b71ce34a21bfc187` |
 | 2.10.2 | `282c683919b3a467e18f68a1dad2ac8747f41442091779142a09c1cea6134d57` |
 | 2.11 | `fb0b861e950ffc4e9a4edbf19a449ecd50f240d687762c8548045f45a5344a4e` |
+| 2.11.1 | `525115c18a0cd5ebc5a58249ac99118d50a0e28e9099af76b1ce20ed36680b2e` |

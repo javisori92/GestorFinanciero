@@ -87,6 +87,11 @@ function passInput(id, label, auto) {
     '</button></div>'
   );
 }
+class VaultFormatError extends Error {
+  constructor() {
+    super('El archivo seleccionado no parece una bóveda cifrada. Elige tu archivo .vault.');
+  }
+}
 class Access {
   constructor(a) {
     this.a = a;
@@ -175,7 +180,10 @@ class Access {
     if (this.busy) return;
     const fail = (e) => {
       if (e.name !== 'AbortError') {
-        let text = 'No se pudo leer el archivo. Vuelve a seleccionarlo.';
+        const text =
+          e instanceof VaultFormatError
+            ? e.message
+            : 'No se pudo leer el archivo. Vuelve a seleccionarlo.';
         if (switching) this.a.showToast(text, 'error');
         else this.error(text);
       }
@@ -202,7 +210,7 @@ class Access {
       } else {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.vault,.enc,.json';
+        // En iOS, filtrar extensiones personalizadas puede desactivar archivos válidos.
         input.onchange = () => {
           if (input.files[0]) this.select(input.files[0], null, switching, token).catch(fail);
         };
@@ -212,10 +220,21 @@ class Access {
       fail(e);
     }
   }
-  async select(file, handle, switching = false, token = Sync.token()) {
+  static async readVault(file) {
+    const header = (await file.slice(0, 4096).text()).trimStart();
+    if (header && !header.startsWith('{')) throw new VaultFormatError();
     const raw = await file.text();
-    if (!raw.trim().startsWith('{') || !/"(ciphertext|data)"\s*:/.test(raw))
-      throw Error('Archivo no compatible');
+    if (
+      !raw.trimStart().startsWith('{') ||
+      !/"(ciphertext|data)"\s*:\s*\[/.test(raw) ||
+      !/"salt"\s*:\s*\[/.test(raw) ||
+      !/"iv"\s*:\s*\[/.test(raw)
+    )
+      throw new VaultFormatError();
+    return raw;
+  }
+  async select(file, handle, switching = false, token = Sync.token()) {
+    const raw = await Access.readVault(file);
     const source = { raw, handle, name: file.name, token, kind: 'file' };
     if (switching) {
       if (!this.a.isVaultUnlocked() || this.a !== app) return;
