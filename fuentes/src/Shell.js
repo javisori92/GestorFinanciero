@@ -54,13 +54,21 @@ class Shell {
             key +
             '\')">' +
             icon(glyph) +
+            '<span>' +
             title +
+            '</span>' +
             '</button>',
       )
       .join('');
     $('brand').innerHTML = logo + '<span>Gestor Financiero</span>';
-    $('dock').innerHTML = ['home', 'transactions', 'calendar', 'averages', 'more']
+    $('dock').innerHTML = ['home', 'transactions', 'add', 'averages', 'more']
       .map((k) => {
+        if (k === 'add')
+          return (
+            '<button data-key="add" onclick="app.openTransactionModal()" aria-label="Añadir movimiento">' +
+            icon('plus') +
+            '<span>Añadir</span></button>'
+          );
         const [, title, glyph] = sections.find((r) => r[0] === k) || ['more', 'Más', 'bars'];
         return (
           '<button data-key="' +
@@ -89,6 +97,7 @@ class Shell {
       else el.removeAttribute('aria-current');
     });
     $('page-title').textContent = title;
+    $('main-viewport').dataset.page = key;
     const strip = $('subnav');
     strip.innerHTML = tabs
       ? tabs
@@ -105,11 +114,15 @@ class Shell {
           .join('')
       : '';
     const current = strip.querySelector('[aria-pressed=true]');
-    if (current) strip.scrollLeft = Math.max(0, current.offsetLeft - 30);
-    const dockKey = ['home', 'transactions', 'calendar', 'averages'].includes(parent) ? parent : 'more';
-    document
-      .querySelectorAll('#dock button')
-      .forEach((el) => el.classList.toggle('on', el.dataset.key === dockKey));
+    if (current)
+      strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
+    const dockKey = ['home', 'transactions', 'averages'].includes(parent) ? parent : 'more';
+    document.querySelectorAll('#dock button').forEach((el) => {
+      const active = el.dataset.key === dockKey;
+      el.classList.toggle('on', active);
+      if (active) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
+    });
     if (key === 'settings')
       $('inside-prefs').innerHTML = a.access
         .prefControls()
@@ -148,17 +161,19 @@ Object.assign(FinanceApp.prototype, {
       '<div class="cap"><h3>Secciones</h3><button aria-label="Cerrar" onclick="this.closest(\'dialog\').close()">' +
       icon('xmark') +
       '</button></div><div class="moregrid">' +
-      '<button onclick="app.work.search()">Buscar</button>' +
+      '<button class="search212" onclick="app.work.search()">' +
+      icon('magnifying-glass') +
+      'Buscar movimientos y secciones</button>' +
       sections
-        .filter((x) => x[1])
-        .map(
-          ([k, t, i]) =>
-            "<button onclick=\"this.closest('dialog').close();app.switchTab('" +
-            k +
-            '\')">' +
-            icon(i) +
-            t +
-            '</button>',
+        .map(([k, t, i]) =>
+          !t
+            ? '<small>' + k + '</small>'
+            : "<button onclick=\"this.closest('dialog').close();app.switchTab('" +
+              k +
+              '\')">' +
+              icon(i) +
+              t +
+              '</button>',
         )
         .join('') +
       '</div>';

@@ -112,25 +112,29 @@ class DecisionUI {
         ? names[diff > 0 ? 1 : 0] + ' cuesta ' + amt(Math.abs(diff)) + ' menos en ' + n + ' meses.'
         : 'Ambas alternativas tienen el mismo coste neto.') +
       '</div>' +
-      '<div class="pair29">' +
-      results
+      '<div class="compare212" role="table" aria-label="Comparativa de compras"><div role="row" class="heads212"><span role="columnheader">Concepto</span>' +
+      names
+        .map((name, i) => '<strong role="columnheader">' + (i ? 'B' : 'A') + ' · ' + name + '</strong>')
+        .join('') +
+      '</div>' +
+      [
+        ['Coste neto', (r) => amt(r.total)],
+        ['Coste mensual equivalente', (r) => amt(r.monthly)],
+        ['Desembolso inicial', (r) => amt(r.initial)],
+        ['Saldo libre tras la entrada y gastos', (r) => money(p.cash - p.reserved - r.initial)],
+        ['Cuota ordinaria', (r) => amt(r.regular)],
+        ['Balance mensual tras la compra¹', (r) => (margin === null ? '—' : money(margin - r.burden))],
+        ['Intereses hasta la venta', (r) => amt(r.interest)],
+        ['Uso y mantenimiento', (r) => amt(r.running)],
+        ['Pérdida de valor', (r) => amt(r.depreciation)],
+        ['Deuda al vender', (r) => amt(r.debt)],
+      ]
         .map(
-          (r, i) =>
-            '<div class="option29"><h3>' +
-            names[i] +
-            '</h3>' +
-            metric('Coste neto', amt(r.total), amt(r.monthly) + ' al mes') +
-            row('Desembolso inicial', amt(r.initial)) +
-            row('Saldo libre tras la entrada y gastos', money(p.cash - p.reserved - r.initial)) +
-            row('Cuota ordinaria', amt(r.regular)) +
-            row(
-              r.regular ? 'Balance mensual durante el préstamo¹' : 'Balance mensual tras la compra¹',
-              margin === null ? '—' : money(margin - r.burden),
-            ) +
-            row('Intereses hasta la venta', amt(r.interest)) +
-            row('Uso y mantenimiento', amt(r.running)) +
-            row('Pérdida de valor', amt(r.depreciation)) +
-            row('Deuda al vender', amt(r.debt)) +
+          ([label, render]) =>
+            '<div role="row"><span role="rowheader">' +
+            label +
+            '</span>' +
+            results.map((r) => '<b role="cell">' + render(r) + '</b>').join('') +
             '</div>',
         )
         .join('') +

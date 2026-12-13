@@ -188,6 +188,16 @@ class FinanceWorkspace {
   }
   layout(root) {
     const parts = [...root.children];
+    parts[1]?.classList.add('summary212');
+    const routes = ['accounts', 'forecast', 'averages'];
+    parts[1]?.querySelectorAll('.metric').forEach((item, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = item.className;
+      b.innerHTML = item.innerHTML;
+      b.onclick = () => this.a.switchTab(routes[i]);
+      item.replaceWith(b);
+    });
     for (const i of this.get('order', [0, 1, 2, 3, 4]))
       if (parts[i]) {
         root.append(parts[i]);

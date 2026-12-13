@@ -589,6 +589,10 @@ class FinanceApp extends FinanceCore {
     return db;
   }
 
+  currentCalendar() {
+    if (this.selectedMonth !== month()) this.changeSelectedMonth(month());
+    this.switchTab('calendar');
+  }
   switchTab(tabName) {
     this.activeTab = tabName;
     document.getElementById('main-viewport').scrollTop = 0;
@@ -1452,15 +1456,15 @@ class FinanceApp extends FinanceCore {
     const today = this.localDateInputValue();
 
     container.innerHTML = `
-                    <div class="glass-panel max-w-md w-full rounded-3xl p-6 shadow-2xl border border-white/10 relative space-y-4">
+                    <div class="glass-panel txSheet212 max-w-md w-full rounded-3xl p-6 shadow-2xl border border-white/10 relative space-y-4" role="dialog" aria-labelledby="txTitle212">
                         <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                            <h3 class="text-sm font-bold text-white">${isEdit ? 'Editar Transacción' : 'Nuevo movimiento'}</h3>
-                            <button onclick="app.closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                            <h3 id="txTitle212" class="text-sm font-bold text-white">${isEdit ? 'Editar movimiento' : 'Nuevo movimiento'}</h3>
+                            <button aria-label="Cerrar formulario" onclick="app.closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
                         </div>
 
                         <form id="tx-form" onsubmit="app.saveTransaction(event, '${isEdit ? editingTx.id : ''}')" class="space-y-3 text-xs"><div class="studio split"><label>Cuenta<select id="tx-account">${this.accountsSelect(this.db.plus.map[source?.id])}</select></label><label><input id="tx-pending" type="checkbox" ${this.db.plus.pending[source?.id] ? 'checked' : ''}> Pendiente hasta confirmar</label></div>
                             <div>
-                                <label class="block text-gray-400 mb-1">Concepto / Descripción</label>
+                                <label for="tx-concept" class="block text-gray-400 mb-1">Concepto / Descripción</label>
                                 <input type="text" id="tx-concept" required placeholder="Ej: Supermercado, Nómina..."
                                     value="${escapeHTML(source ? source.concept : '')}"
                                     class="w-full px-3 py-2 apple-input rounded-xl text-white">
@@ -1468,13 +1472,13 @@ class FinanceApp extends FinanceCore {
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-gray-400 mb-1">Importe (€)</label>
-                                    <input type="number" step="0.01" min="0.01" id="tx-amount" required placeholder="0.00"
+                                    <label for="tx-amount" class="block text-gray-400 mb-1">Importe (€)</label>
+                                    <input type="number" step="0.01" min="0.01" id="tx-amount" inputmode="decimal" required placeholder="0.00"
                                         value="${source ? source.amount : ''}"
                                         class="w-full px-3 py-2 apple-input rounded-xl text-white font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-gray-400 mb-1">Tipo</label>
+                                    <label for="tx-type" class="block text-gray-400 mb-1">Tipo</label>
                                     <select id="tx-type" class="w-full px-3 py-2 apple-input rounded-xl text-white">
                                         <option value="expense" ${source && source.type === 'expense' ? 'selected' : ''}>Gasto</option>
                                         <option value="income" ${source && source.type === 'income' ? 'selected' : ''}>Ingreso</option>
@@ -1484,13 +1488,13 @@ class FinanceApp extends FinanceCore {
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-gray-400 mb-1">Categoría</label>
+                                    <label for="tx-category" class="block text-gray-400 mb-1">Categoría</label>
                                     <select id="tx-category" required class="w-full px-3 py-2 apple-input rounded-xl text-white">
                                         ${catPlaceholder}${catOptions}
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-gray-400 mb-1">Fecha</label>
+                                    <label for="tx-date" class="block text-gray-400 mb-1">Fecha</label>
                                     <input type="date" id="tx-date" required
                                         value="${escapeHTML(source ? source.date : today)}"
                                         class="w-full px-3 py-2 apple-input rounded-xl text-white">
@@ -1499,7 +1503,7 @@ class FinanceApp extends FinanceCore {
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-gray-400 mb-1">Recurrencia</label>
+                                    <label for="tx-recurrence" class="block text-gray-400 mb-1">Recurrencia</label>
                                     <select id="tx-recurrence" class="w-full px-3 py-2 apple-input rounded-xl text-white">
                                         <option value="none">Puntual / Única</option>
                                         <option value="monthly" ${source && source.recurrence === 'monthly' ? 'selected' : ''}>Mensual</option>
@@ -1507,7 +1511,7 @@ class FinanceApp extends FinanceCore {
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-gray-400 mb-1">Notas (Opcional)</label>
+                                    <label for="tx-notes" class="block text-gray-400 mb-1">Notas (Opcional)</label>
                                     <input type="text" id="tx-notes" placeholder="Detalles extra..."
                                         value="${escapeHTML(source && source.notes ? source.notes : '')}"
                                         class="w-full px-3 py-2 apple-input rounded-xl text-white">
@@ -1517,7 +1521,7 @@ class FinanceApp extends FinanceCore {
                             <div class="pt-3 flex justify-end gap-2">
                                 <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-white/10 text-gray-300 hover:bg-white/15">Cancelar</button>
                                 <button type="submit" class="px-4 py-2 rounded-xl bg-apple-blue hover:bg-blue-600 text-white font-medium">
-                                    ${isEdit ? 'Guardar Cambios' : 'Añadir Transacción'}
+                                    ${isEdit ? 'Guardar cambios' : 'Añadir movimiento'}
                                 </button>
                             </div>
                         </form>
@@ -1525,6 +1529,18 @@ class FinanceApp extends FinanceCore {
                 `;
 
     this.work.extras(source, isEdit);
+    const sheet = container.querySelector('.txSheet212');
+    sheet.setAttribute('aria-modal', 'true');
+    this.txOpener = document.activeElement;
+    $('app-container').inert = true;
+    sheet.onkeydown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeModal();
+      }
+    };
+    sheet.querySelector('button').focus({ preventScroll: true });
+
     const typeSelect = document.getElementById('tx-type');
     const categorySelect = document.getElementById('tx-category');
     typeSelect.addEventListener('change', () => {
@@ -1637,8 +1653,14 @@ class FinanceApp extends FinanceCore {
 
   closeModal() {
     const container = document.getElementById('modal-container');
+    const tx = container.querySelector('.txSheet212');
     container.classList.add('hidden');
     container.innerHTML = '';
+    if (tx) {
+      if (!this._locking) $('app-container').inert = false;
+      if (!this._locking) this.txOpener?.focus?.({ preventScroll: true });
+      this.txOpener = null;
+    }
   }
 
   exportTransactionsCSV() {
@@ -4929,7 +4951,13 @@ Object.assign(FinanceApp.prototype, {
         ? 'Las reservas y gastos superan el saldo'
         : amt(Math.floor(z.available / z.days)) + ' al día · ' + z.days + ' días, incluido hoy') +
       '</p></div>' +
-      go('Ver calendario →', 'calendar') +
+      '<button class="month212" onclick="app.currentCalendar()" aria-label="Ver calendario de este mes">' +
+      icon('calendar-days') +
+      '<span>' +
+      new Date(today() + 'T12:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) +
+      '</span>' +
+      icon('chevron-right') +
+      '</button>' +
       '</div>' +
       group(
         metric('Saldo actual', amt(z.cash), 'Todas las cuentas'),
@@ -5510,8 +5538,8 @@ Object.assign(FinanceApp.prototype, {
         ]
           .map(([k, l, v]) => field(k, l, v, 'number', k === 'term' ? 'min="1" max="600"' : 'min="0"'))
           .join('') +
-        '</div><button class="act primary">Comparar escenarios</button>' +
-        btn('Comparar con otra compra', 'decide.fromBuy()') +
+        '</div><button class="act primary">Comparar formas de pago</button>' +
+        btn('Comparar dos compras', 'decide.fromBuy()') +
         '</form><div id="scenarios"></div>',
       go('Valoración detallada', 'loan-valuator'),
     );

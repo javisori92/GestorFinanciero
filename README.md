@@ -1,6 +1,12 @@
-# Gestor Financiero 2.11.1
+# Gestor Financiero 2.12
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Navegación en la 2.12
+
+En móvil, pulsa **Añadir** en el centro de la barra inferior para registrar un movimiento. En **Más** puedes buscar y abrir el calendario. En tablet, desplázate por el menú lateral para acceder a las últimas secciones.
+
+En **Inicio**, pulsa el mes para abrir el calendario actual. Las tarjetas de saldo, cierre y balance llevan a cuentas, previsión y medias. Despliega **Ver cifras por mes** para leer los valores de las series visibles del gráfico.
 
 ## Abrir una bóveda desde Safari en la 2.11.1
 
@@ -28,7 +34,7 @@ Desde **Recuperar copia** o **Mi bóveda → Copias y papelera**, selecciona una
 
 ## Comparar compras y explorar datos en la 2.9
 
-En **Financiación → Comparar compras**, elige un plazo de uso común y ajusta las dos alternativas. Los importes de partida son ejemplos. Para trasladar los datos del simulador anterior pulsa **Comparar con otra compra**. El coste anual inicial pasa a otros costes anuales.
+En **Financiación → Comparar compras**, elige un plazo de uso común y ajusta las dos alternativas. Los importes de partida son ejemplos. Para trasladar los datos del simulador anterior pulsa **Comparar dos compras**. El coste anual inicial pasa a otros costes anuales.
 
 En **Informes → Explorar datos**, elige el mes de cierre y pulsa una barra, día o categoría para ver sus movimientos. El informe PDF se genera en tu dispositivo. Contiene importes y categorías sin cifrar. Guárdalo en una ubicación privada.
 

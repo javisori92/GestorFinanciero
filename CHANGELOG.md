@@ -106,6 +106,14 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Apertura y recuperación mediante el selector web sin filtro de extensión. Comprobación inicial del formato y aviso de archivo incorrecto.
 - Prueba móvil en Chromium y WebKit con una bóveda sin tipo MIME específico. No se modifica el cifrado.
 
+## 2.12 · Navegación adaptable y comparativas
+
+- Barra inferior con acceso central para añadir movimientos hasta 720 px. Menú lateral compacto de 721 a 1120 px y menú completo en escritorio.
+- Inicio con accesos desde las tarjetas y el mes. Cifras mensuales desplegables según las series visibles y etiquetas adaptadas al ancho del gráfico.
+- Formulario de movimientos con etiquetas asociadas, teclado decimal, cierre con Escape y acciones al pie.
+- Comparativa de compras con importes alineados por concepto y encabezados fijos.
+- Pruebas de interfaz en Chromium y WebKit. Se mantiene el selector de archivos de Safari y el formato de bóveda de la 2.11.1.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -126,3 +134,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.10.2 | `282c683919b3a467e18f68a1dad2ac8747f41442091779142a09c1cea6134d57` |
 | 2.11 | `fb0b861e950ffc4e9a4edbf19a449ecd50f240d687762c8548045f45a5344a4e` |
 | 2.11.1 | `525115c18a0cd5ebc5a58249ac99118d50a0e28e9099af76b1ce20ed36680b2e` |
+| 2.12 | `880a679de2a8ddaca3b2a9086179330434ebd4ae9a9c469603dd51fccdeca8eb` |

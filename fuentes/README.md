@@ -1,4 +1,8 @@
-# Gestor Financiero 2.11.1
+# Gestor Financiero 2.12
+
+## Interfaz adaptable
+
+Tras compilar, ejecuta `node adaptacion.cjs` en Chromium y `WEBKIT=1 node adaptacion.cjs` en WebKit con Playwright instalado. La prueba recorre siete tamaños de ventana con la demo. Incluye la navegación, el detalle de los gráficos, el formulario de movimientos y la comparación en dos columnas.
 
 ## Preparar el HTML
 
@@ -9,7 +13,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.11.1.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.12.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -142,7 +146,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.11.1.html ../index.html
+cmp Gestor_Financiero_2.12.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```

@@ -243,6 +243,43 @@ class Trends {
         notes.push('Sin datos para mostrar.');
       if (percent) notes.push('Meta del 20 % en gris. Se omiten meses sin ingresos.');
       note.textContent = notes.join(' ');
+      let detail = root.querySelector('.data212');
+      if (!detail) {
+        detail = document.createElement('details');
+        detail.className = 'data212';
+        detail.innerHTML = '<summary>Ver cifras por mes</summary><div></div>';
+        root.append(detail);
+      }
+      const showData = () => {
+        const list = detail.lastElementChild;
+        if (!detail.open) {
+          list.replaceChildren();
+          return;
+        }
+        list.innerHTML = keys
+          .map(
+            (k, j) =>
+              '<div><b>' +
+              esc(keyLabel(k)) +
+              '</b>' +
+              series
+                .map(([name, data], i) =>
+                  hidden.includes(i)
+                    ? ''
+                    : '<span>' +
+                      esc(name) +
+                      ' <strong>' +
+                      (Number.isFinite(data[j]) ? esc(label(data[j])) : '—') +
+                      '</strong></span>',
+                )
+                .join('') +
+              '</div>',
+          )
+          .reverse()
+          .join('');
+      };
+      detail.ontoggle = showData;
+      showData();
       const room = () =>
         wrap.clientWidth >= 460 && tags.length
           ? Math.min(142, Math.max(...tags.map((t) => t.text.length)) * 7 + 10)
@@ -294,6 +331,7 @@ class Trends {
           layout: { padding: { right: room(), top: 8 } },
           onResize: (c, s) => {
             c.options.layout.padding.right = s.width >= 460 ? room() : 0;
+            c.options.scales.x.ticks.maxTicksLimit = Math.max(3, Math.min(9, Math.floor(s.width / 82)));
           },
           interaction: { mode: 'index', intersect: false },
           plugins: {
