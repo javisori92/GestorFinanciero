@@ -3029,3 +3029,39 @@ dialog.graph-dialog:modal {
   bottom: 0;
   max-height: min(94dvh, calc(100dvh - var(--safe-top) - 16px));
 }
+
+dialog.studio.review214 {
+  top: var(--safe-top);
+  width: min(460px, 94vw);
+  max-height: calc(94dvh - var(--safe-top));
+  color: var(--ink);
+  line-height: 1.5;
+  font-size: 14px;
+}
+.review214 h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+.review214 p,
+.review214 section {
+  margin-block: 14px;
+}
+.review214 section {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.review214 section div {
+  background: var(--tint);
+  padding: 10px;
+  border-radius: 12px;
+}
+.review214 button.act {
+  width: 100%;
+  margin-top: 6px;
+  min-height: 44px;
+}
+.review214::backdrop {
+  background: #06122599;
+  backdrop-filter: blur(6px);
+}

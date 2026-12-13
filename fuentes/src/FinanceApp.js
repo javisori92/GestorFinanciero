@@ -206,6 +206,7 @@ class FinanceApp extends FinanceCore {
     try {
       const decryptedData = await CryptoVaultEngine.decrypt(fileContent, password);
       const incoming = this.normalizeVaultData(decryptedData);
+      let archived;
       Integrity.check(incoming);
       if (!local && this.access.source?.kind === 'file') incoming.vaultName = this.access.source.name;
       if (!local && this.sync.base) {
@@ -213,27 +214,25 @@ class FinanceApp extends FinanceCore {
         if (previous && previous !== fileContent) {
           let old;
           try {
-            old = await CryptoVaultEngine.decrypt(previous, password);
+            const candidate = this.normalizeVaultData(
+              await CryptoVaultEngine.decrypt(previous, password),
+            );
+            Integrity.check(candidate);
+            old = candidate;
           } catch {}
-          if (
-            old?.plus?.id !== incoming.plus.id ||
-            ((old.revision || 0) >= incoming.revision &&
-              JSON.stringify(old) !== JSON.stringify(decryptedData))
-          ) {
-            if (
-              !confirm(
-                'La copia local pertenece a otra bóveda o contiene una revisión igual o posterior con datos distintos. ¿Importar este archivo y archivar la copia local?',
-              )
-            ) {
-              if ($('vault-password-input')) $('vault-password-input').value = '';
-              return false;
-            }
-            await this.archive(previous);
-            if (this.archiveFail)
-              throw Error('No se pudo proteger la versión local. Descárgala antes de importar.');
+          const choice = await VaultReview.choose(this, old, incoming, previous);
+          if (choice !== 'file') {
+            if ($('vault-password-input')) $('vault-password-input').value = '';
+            if (choice === 'local') await this.access.local();
+            return false;
           }
+          this.sync.check();
+          if (!(await this.archive(previous)))
+            throw Error('No se pudo proteger la versión local. Descárgala antes de importar.');
+          archived = previous;
         }
       }
+      if (!local) this.sync.check();
       this.db = incoming;
       this._loanTxCache = null;
       this.beginJournal();
@@ -252,7 +251,7 @@ class FinanceApp extends FinanceCore {
       this.registerActivity();
       this.renderAll();
       // Keep an encrypted local recovery copy; plaintext is never persisted.
-      if (!local) await this.saveData({ silent: true, skipFile: true });
+      if (!local) await this.saveData({ silent: true, skipFile: true, archived });
       else this.status('Copia local cifrada · revisión ' + this.db.revision);
       return true;
     } catch (err) {
@@ -4745,6 +4744,9 @@ Object.assign(FinanceApp.prototype, {
       if (this.sync.conflict || this.dirty) this.switchTab('history');
     };
     HistoryUI.install(this);
+    this.listen(document, 'visibilitychange', () => {
+      if (!document.hidden) VaultReview.check(this);
+    });
     this.listen(window, 'storage', (e) => {
       if (
         (e.key === Sync.key || e.key === null) &&
@@ -5583,10 +5585,28 @@ Object.assign(FinanceApp.prototype, {
             : 'Con el balance actual no se cubre la diferencia.',
       );
   },
+  checkLinked() {
+    return VaultReview.check(this, true);
+  },
   view_copies() {
     setTimeout(() => this.listVersions(), 0);
     return (
       (this.sync.conflict ? HistoryUI.conflict(this) : '') +
+      (this.demo
+        ? ''
+        : box(
+            'Entre dispositivos',
+            note(
+              'Revisión ' +
+                this.db.revision +
+                ' · ' +
+                (this.fileHandle
+                  ? 'Archivo vinculado. Se comprueba al volver a esta pestaña.'
+                  : 'Descarga la copia cifrada en tu carpeta compartida y abre ese archivo en el otro dispositivo. Espera a que termine la sincronización de la carpeta.'),
+            ) +
+              btn('Descargar copia cifrada', 'exportBranch()') +
+              (this.fileHandle && !this.sync.conflict ? btn('Comprobar archivo', 'checkLinked()') : ''),
+          )) +
       box(
         'Guardado y recuperación',
         note(

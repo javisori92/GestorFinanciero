@@ -131,6 +131,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Eliminado el margen fijo de 28 px y la detección de iPad. El navegador delimita la zona visible y la cabecera respeta el espacio que indique el sistema.
 - Pruebas en cinco tamaños con margen superior de cero y con una zona segura simulada de 24 px.
 
+## 2.14 · Comparación de bóvedas entre dispositivos
+
+- Comparación de revisiones y movimientos al abrir un archivo con cambios. Permite cancelar, volver a la copia local o archivarla y abrir el archivo.
+- Descarga cifrada antes de elegir. Se evita duplicar la instantánea del historial al importar y se vuelve a comprobar la copia local tras la decisión.
+- Comprobación manual del archivo vinculado y automática al recuperar la visibilidad de la pestaña. Pausa del guardado si se detectan cambios externos.
+- Pruebas en Chromium y WebKit. Se conserva el formato de la 2.13.2 y el ajuste de pantalla del iPad.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -155,3 +162,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.13 | `585b416f26af3b9cb542eb179c0e3b67168fce2cda64cfd4f2da27d213212ee9` |
 | 2.13.1 | `6739991f70d64eec27418a3aa7e0831d0981cec7bdb26b961c3946998addf115` |
 | 2.13.2 | `2839b4d880613354c799d67e77f1e0d243492130cbde1134107217d039edd5de` |
+| 2.14 | `94e5154a7d163dea35a7218a1e288f8424517c47cc443068e099fd5cd5ae8a2f` |

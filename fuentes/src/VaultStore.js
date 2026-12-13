@@ -82,7 +82,7 @@ class VaultStore {
       const { local: localSaved, file: fileSaved } = await this.ctx.sync.write(
         encryptedStr,
         shouldWriteFile ? handle : null,
-        (old) => this.archive(old),
+        (old) => (old === options.archived ? undefined : this.archive(old)),
       );
       this.ctx.localSaved = localSaved;
       if (localSaved) this.ctx.updateLocalVaultButton();

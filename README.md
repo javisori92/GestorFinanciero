@@ -1,6 +1,14 @@
-# Gestor Financiero 2.13.2
+# Gestor Financiero 2.14
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Pasar del ordenador al iPad o al móvil
+
+En **Mi bóveda → Copias y papelera → Entre dispositivos**, descarga una copia cifrada en una carpeta compartida. Espera a que termine de sincronizarse y abre el archivo en el otro equipo. Antes de volver al primer dispositivo, repite el proceso en sentido inverso. La aplicación no envía datos a un servidor ni sincroniza carpetas por su cuenta.
+
+Si hay diferencias al abrir el archivo, revisa el número de movimientos exclusivos y modificados. Una revisión mayor puede omitir cambios de otro dispositivo. Puedes descargar la copia local antes de decidir. Si eliges el archivo, la versión local anterior queda en el historial cifrado de ese navegador. Si eliges volver a la copia local, tendrás que desbloquearla. Si no se puede descifrar la copia local con la misma contraseña, no se muestran recuentos comparativos.
+
+Al volver a una pestaña con un archivo vinculado se comprueba su contenido. También puedes pulsar **Comprobar archivo**. Si ha cambiado, descarga tus cambios con otro nombre y vuelve a abrir la versión que quieras conservar.
 
 ## Versión 2.13
 

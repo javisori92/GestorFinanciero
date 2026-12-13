@@ -1,4 +1,10 @@
-# Gestor Financiero 2.13.2
+# Gestor Financiero 2.14
+
+## Comparación entre dispositivos en la 2.14
+
+`VaultReview` compara bóvedas normalizadas tras validar la contraseña. Usa el identificador de bóveda, los identificadores de movimiento y sus campos, además del resto de datos salvo el nombre del archivo y el mes seleccionado. Comprueba el archivo vinculado por huella y descarta lecturas obsoletas si cambia la sesión o la cola de escritura.
+
+Ejecuta `node dispositivos.cjs` y `WEBKIT=1 node dispositivos.cjs` con Playwright. La prueba usa datos ficticios.
 
 ## Adaptadores de almacenamiento en la 2.13
 
@@ -26,7 +32,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.13.2.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.14.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -159,7 +165,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.13.2.html ../index.html
+cmp Gestor_Financiero_2.14.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```

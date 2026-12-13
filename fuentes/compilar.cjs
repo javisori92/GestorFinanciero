@@ -15,6 +15,7 @@ const order = [
   'Sync',
   'BrowserPlatform',
   'Journal',
+  'VaultReview',
   'FinanceCore',
   'FinanceApp',
   'HistoryUI',
@@ -36,7 +37,7 @@ const scripts = ['vendor/decimal.js', ...order.map((k) => 'src/' + k + '.js')]
   .map((file) => '<script>\n// ' + file + '\n' + read(file) + '\n</script>')
   .join('\n');
 fs.writeFileSync(
-  'Gestor_Financiero_2.13.2.html',
+  'Gestor_Financiero_2.14.html',
   read('plantilla.html')
     .replace('</head>', () => '<style>' + read('interfaz.css') + '</style></head>')
     .replace('<!--COMPONENTES-->', () => scripts),
