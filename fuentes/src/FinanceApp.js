@@ -1237,9 +1237,8 @@ class FinanceApp extends FinanceCore {
     const typeFilter = document.getElementById('tx-filter-type').value;
     const catFilter = document.getElementById('tx-filter-category').value;
 
-    const availableMonths = [...new Set(this.getAllTransactions().map((t) => t.date.slice(0, 7)))]
-      .sort()
-      .reverse();
+    const visible = this.work.views.rows();
+    const availableMonths = [...new Set(visible.map((t) => t.date.slice(0, 7)))].sort().reverse();
     const previousPeriod = periodSelect.value || 'current';
     const monthNames = [
       'Enero',
@@ -1285,9 +1284,7 @@ class FinanceApp extends FinanceCore {
     }
 
     if ([...catSelect.options].some((o) => o.value === catFilter)) catSelect.value = catFilter;
-    let txs = this.getAllTransactions().filter(
-      (t) => !accountFilter.value || this.accountId(t) === accountFilter.value,
-    );
+    let txs = visible.filter((t) => !accountFilter.value || this.accountId(t) === accountFilter.value);
 
     // Filter by period. Month-specific options are only generated for months with records.
     if (periodFilter === 'current') {
@@ -1324,6 +1321,7 @@ class FinanceApp extends FinanceCore {
     tbody.innerHTML = '';
 
     const signature = JSON.stringify([
+      this.work.views.mode,
       periodFilter,
       searchQuery,
       typeFilter,
@@ -1381,9 +1379,9 @@ class FinanceApp extends FinanceCore {
         name: 'Sin categoría',
       };
       const recurrenceLabels = { none: 'Única', monthly: 'Mensual', annual: 'Anual' };
-      const recurrenceLabel = tx.loanId
-        ? 'Préstamo'
-        : recurrenceLabels[tx.recurrence] || recurrenceLabels.none;
+      const recurrenceLabel =
+        tx.preview216 ||
+        (tx.loanId ? 'Préstamo' : recurrenceLabels[tx.recurrence] || recurrenceLabels.none);
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-white/5 transition border-b border-white/5';
       tr.innerHTML = `
@@ -1674,7 +1672,7 @@ class FinanceApp extends FinanceCore {
           cat ? cat.name : '',
           t.notes || '',
           this.accountName(t),
-          this.state(t),
+          t.preview216 || this.state(t),
           (t.loanId
             ? 'Préstamo'
             : { none: 'Única', monthly: 'Mensual', annual: 'Anual' }[t.recurrence]) || 'Única',
@@ -1956,9 +1954,10 @@ class FinanceApp extends FinanceCore {
           loan.settledOn || loan.cancelledOn
             ? this.getLoanSchedule({ ...loan, settledOn: '', cancelledOn: '' })
             : stats.schedule;
+        const included216 = new Set(stats.schedule.map((entry) => entry.number));
         const rows = allRows
           .map((item) => {
-            if (item.number > stats.schedule.length)
+            if (!included216.has(item.number))
               return `<tr><td class="p-2">${item.number}</td><td class="p-2">${formatDateDisplay(item.date)}</td><td class="p-2 text-right">—</td><td class="p-2 text-right">Cancelada</td><td class="p-2 text-right">—</td></tr>`;
             balance = Money.add(balance, -item.amount);
             const isPaid = this.paid(loan, item, todayISO);
@@ -1966,7 +1965,7 @@ class FinanceApp extends FinanceCore {
                                 <td class="p-2 text-gray-400">${item.number}</td>
                                 <td class="p-2 text-gray-300 whitespace-nowrap">${escapeHTML(formatDateDisplay(item.date))}</td>
                                 <td class="p-2 text-right font-mono text-white">${fmt(item.amount)}</td>
-                                <td class="p-2 text-right"><span class="px-1.5 py-0.5 rounded text-[10px] ${isPaid ? 'bg-apple-green/20 text-apple-green' : 'bg-white/10 text-gray-400'}"><button onclick="app.mark('${loan.id}',${item.number})">${isPaid ? 'Pagada' : item.date > todayISO ? 'Programada' : item.date < todayISO ? 'Vencida' : 'Pendiente'} ✎</button></span></td>
+                                <td class="p-2 text-right"><span class="px-1.5 py-0.5 rounded text-[10px] ${isPaid ? 'bg-apple-green/20 text-apple-green' : 'bg-white/10 text-gray-400'}"><button onclick="app.mark('${loan.id}',${item.number})">${item.scheduled ? 'Anticipada' : isPaid ? 'Pagada' : item.date > todayISO ? 'Anticipar' : item.date < todayISO ? 'Vencida' : 'Pendiente'} ✎</button></span></td>
                                 <td class="p-2 text-right font-mono text-gray-400">${fmt(Math.max(0, balance))}</td>
                             </tr>`;
           })
@@ -2953,6 +2952,18 @@ class FinanceApp extends FinanceCore {
       this.showToast('La cancelación anticipada no puede ser anterior a la primera cuota.', 'error');
       return;
     }
+    if (previous) {
+      const updated = new Map(this.getLoanSchedule(loan).map((i) => [i.number, i]));
+      for (const i of this.getLoanSchedule(previous)) {
+        if (!i.scheduled) continue;
+        const next = updated.get(i.number);
+        if (!next || next.scheduled !== i.scheduled || next.amount !== i.amount)
+          return this.showToast(
+            'Este cambio afectaría a una cuota anticipada. Revisa primero su pago en el calendario del préstamo.',
+            'error',
+          );
+      }
+    }
     if (categoryChoice === '__new_loans') {
       const existingCategory = this.db.categories.find(
         (c) => c.name.toLocaleLowerCase('es-ES') === 'préstamos y financiación',
@@ -2986,7 +2997,7 @@ class FinanceApp extends FinanceCore {
       resolved.note ||
         (existingId
           ? 'Préstamo actualizado.'
-          : 'Préstamo añadido. Sus cuotas ya figuran como gasto en cada mes.'),
+          : 'Préstamo añadido. Las cuotas futuras están en Movimientos → Programados.'),
       'success',
     );
     await this.saveData();
@@ -3458,6 +3469,7 @@ class FinanceApp extends FinanceCore {
     const row = (this.categoryExpenseRows || [])[index];
     if (!row || row.id === '__uncategorized') return;
     if ($('tx-by-account')) $('tx-by-account').value = '';
+    this.work.views.switch(0, false);
     this.switchTab('transactions');
     this.work.fill(['', 'all', '', 'all', 'all']);
     const search = document.getElementById('tx-search-input');
@@ -4826,9 +4838,34 @@ Object.assign(FinanceApp.prototype, {
   mark(id, n) {
     let t = this.db.loans.find((l) => l.id === id),
       i = this.getLoanSchedule(t).find((x) => x.number === n);
-    if (i.date > today())
-      return this.showToast('La cuota está programada para ' + dateLabel(i.date), 'info');
-    this.p.paid['loan_' + id + '_' + n] = !this.paid(t, i, today());
+    if (!i) return;
+    const key = 'loan_' + id + '_' + n;
+    if (i.scheduled) {
+      if (!confirm('¿Deshacer el anticipo y devolver la cuota al ' + dateLabel(i.scheduled) + '?'))
+        return;
+      delete this.p.early216[key];
+      delete this.p.paid[key];
+      delete this.p.checked[key];
+    } else if (i.date > today()) {
+      if (
+        !confirm(
+          '¿Registrar hoy el pago de ' +
+            this.formatCurrency(i.amount) +
+            ' de ' +
+            t.name +
+            ' previsto para el ' +
+            dateLabel(i.date) +
+            '? Solo se anotará el pago. No se enviará dinero al banco ni se recalcularán intereses.',
+        )
+      )
+        return;
+      this.p.early216[key] = today();
+      this.p.paid[key] = true;
+    } else {
+      this.p.paid[key] = !this.paid(t, i, today());
+      if (!this.p.paid[key]) delete this.p.checked[key];
+    }
+    this._loanTxCache = null;
     this.commit();
   },
   autoMode() {

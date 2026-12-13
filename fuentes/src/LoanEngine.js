@@ -106,15 +106,22 @@ class LoanEngine {
     const extra = Number(loan.extraPerInstallment) || 0;
     const schedule = [];
     for (let number = 1; number <= loan.installments; number++) {
-      const date = this.ctx.localDateInputValue(
+      const scheduled = this.ctx.localDateInputValue(
         this.ctx.addMonthsClamped(loan.firstPaymentDate, (number - 1) * step),
       );
-      if (loan.cancelledOn && date > loan.cancelledOn) break;
-      if (loan.settledOn && date > loan.settledOn) break;
+      const early = this.ctx.db.plus?.early216?.['loan_' + loan.id + '_' + number];
+      const date = early && early < scheduled && Planning.valid(early) ? early : scheduled;
+      if ((loan.cancelledOn && date > loan.cancelledOn) || (loan.settledOn && date > loan.settledOn))
+        continue;
       const isLast = number === loan.installments;
       const base =
         isLast && loan.lastInstallmentAmount > 0 ? loan.lastInstallmentAmount : loan.installmentAmount;
-      schedule.push({ number, date, amount: Money.add(base, extra) });
+      schedule.push({
+        number,
+        date,
+        ...(date !== scheduled ? { scheduled } : {}),
+        amount: Money.add(base, extra),
+      });
     }
     return schedule;
   }
@@ -133,7 +140,11 @@ class LoanEngine {
     const list = [];
     loans.forEach((loan) => {
       this.getLoanSchedule(loan).forEach((item) => {
-        if (!loan.includePast && item.date < (loan.fromMonth ? loan.fromMonth + '-01' : monthStart))
+        if (
+          !item.scheduled &&
+          !loan.includePast &&
+          item.date < (loan.fromMonth ? loan.fromMonth + '-01' : monthStart)
+        )
           return;
         list.push({
           id: `loan_${loan.id}_${item.number}`,
@@ -145,7 +156,9 @@ class LoanEngine {
           category: loan.category,
           date: item.date,
           recurrence: 'none',
-          notes: loan.lender || '',
+          notes: item.scheduled
+            ? 'Anticipada · vencimiento original ' + item.scheduled
+            : loan.lender || '',
         });
       });
       if (loan.openingFee > 0) {
@@ -225,7 +238,7 @@ class LoanEngine {
     let status = 'active';
     if (loan.settledOn && loan.settledOn <= todayISO) status = 'settled';
     else if (schedule.length === 0) status = 'cancelled';
-    else if (schedule[0].date > todayISO) status = 'upcoming';
+    else if (!paid.length && schedule[0].date > todayISO) status = 'upcoming';
     else if (remaining.length === 0)
       status = schedule.length < loan.installments ? 'cancelled' : 'finished';
     return {

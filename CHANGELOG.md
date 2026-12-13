@@ -145,6 +145,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Activación y desactivación, detección de nombres duplicados por tipo y restauración de opciones que falten.
 - El catálogo no se instala al abrir una bóveda existente. Se comprueba la conservación de categorías y presupuestos anteriores.
 
+## 2.16 · Movimientos realizados, pendientes y programados
+
+- Historial de realizados por defecto y selector de meses independiente para cada vista. Las cuotas futuras se conservan en calendario y previsiones.
+- Registro y reversión del anticipo de una cuota, con fecha efectiva e historial de cambios.
+- Detección de posibles cuotas en extractos por cuenta, importe y fecha cercana. Conciliación opcional sin crear otro gasto.
+- Pruebas de 14 cuotas futuras en Chromium y WebKit. Compatibilidad de ida y vuelta con datos de la 2.15 sin anticipos.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -171,3 +178,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.13.2 | `2839b4d880613354c799d67e77f1e0d243492130cbde1134107217d039edd5de` |
 | 2.14 | `94e5154a7d163dea35a7218a1e288f8424517c47cc443068e099fd5cd5ae8a2f` |
 | 2.15 | `4604aaa9706a4edc730aaaec0ab3b66164e8b2184d56ce34e721ff39286c2d91` |
+| 2.16 | `687b7ea208385b910d3119a6f9bb4c1d309849d186a9ccdeb5ead718a11bdae2` |

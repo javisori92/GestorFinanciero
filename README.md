@@ -1,6 +1,14 @@
-# Gestor Financiero 2.15
+# Gestor Financiero 2.16
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Movimientos en la 2.16
+
+**Realizados** se abre por defecto con los movimientos confirmados y conciliados. Solo aparecen meses con operaciones realizadas en el selector de meses concretos. **Pendientes** incluye los vencidos y los que aún requieren confirmación. **Programados** muestra los registros futuros, las cuotas hasta el final de cada préstamo, las próximas previsiones recurrentes y las renovaciones activas. Las previsiones se identifican en la lista y puedes registrarlas desde allí.
+
+Al vencer una cuota se aplica tu ajuste de confirmación automática. Para anotar una cuota ya pagada antes de tiempo, pulsa **Anticipar** y confirma el importe. Se registra con fecha de hoy. Para deshacerlo, pulsa **Anticipada** en el calendario del préstamo. Esta anotación no ordena pagos ni recalcula intereses. Evita editar la bóveda con versiones anteriores tras registrar anticipos, ya que desconocen la fecha anticipada.
+
+Al importar, revisa los posibles cargos de préstamo. La aplicación busca cuotas de la misma cuenta e importe con hasta tres días de diferencia y las deja sin marcar. Elige **Conciliar** junto a la cuota si se trata del mismo pago. Si el recibo llegó antes se usa la fecha del cargo. Si llegó después se conserva el vencimiento. Marca la fila como movimiento independiente solo si es un gasto distinto.
 
 ## Crear una bóveda en la 2.15
 

@@ -21,6 +21,7 @@ class Ledger {
       'map',
       'pending',
       'paid',
+      'early216',
       'review',
       'history',
       'debt',

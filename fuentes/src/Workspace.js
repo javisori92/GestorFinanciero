@@ -36,6 +36,7 @@ class FinanceWorkspace {
  <input id="tag25" placeholder="Etiqueta" aria-label="Etiqueta"><label><input id="dupe25" type="checkbox"> Posibles duplicados</label>
  <button class="chip25" id="rules25">Reglas</button><select id="fav25" aria-label="Filtros favoritos"></select><button class="chip25" id="keep25">Guardar filtro</button><button class="chip25" id="forget25">Quitar favorito</button><button class="chip25" id="clear25">Limpiar</button></div>`,
     );
+    this.views = new MovementViews(this);
     tools.after(Object.assign(document.createElement('div'), { id: 'bar25', className: 'bar25' }));
     $('options25').onclick = () => {
       $('more25').hidden = !$('more25').hidden;
@@ -49,6 +50,7 @@ class FinanceWorkspace {
       const name = prompt('Nombre del filtro')?.trim();
       if (!name) return;
       this.p.favorites[uid()] = JSON.stringify({
+        mode216: this.views.mode,
         name: name.slice(0, 55),
         values: this.filters.map((id) => (id === 'dupe25' ? $(id).checked : $(id).value)),
       });
@@ -62,7 +64,11 @@ class FinanceWorkspace {
     };
     $('fav25').onchange = () => {
       const f = this.fav($('fav25').value);
-      if (f) this.fill(f.values);
+      if (f) {
+        const mode = MovementViews.states.findIndex((states) => states.includes(f.values[7]));
+        this.views.switch([0, 1, 2].includes(f.mode216) ? f.mode216 : Math.max(0, mode));
+        this.fill(f.values);
+      }
     };
     $('clear25').onclick = () => this.fill(['', 'all', '', 'all', 'all']);
     document
@@ -426,7 +432,7 @@ class FinanceWorkspace {
     return rows;
   }
   page(txs) {
-    this.manual = txs.filter((t) => !t.loanId);
+    this.manual = txs.filter((t) => !t.loanId && !t.preview216);
     this.selected.clear();
     this.bar();
   }
@@ -464,7 +470,7 @@ class FinanceWorkspace {
     }
   }
   row(tr, t) {
-    if (t.loanId) return;
+    if (this.views.action(tr, t)) return;
     const cell = tr.cells[1],
       b = document.createElement('input');
     b.type = 'checkbox';

@@ -252,6 +252,15 @@ class ImportUI {
     this.edits = new Map();
     this.remembered = new Map();
     this.useAliases = true;
+    const installments = new Map();
+    for (const loan of a.getLoanTransactions()) {
+      if (!(loan.installment > 0) || a.accountId(loan) !== account) continue;
+      const k = cents(loan.amount);
+      if (!installments.has(k)) installments.set(k, new Map());
+      const dates = installments.get(k);
+      if (!dates.has(loan.date)) dates.set(loan.date, []);
+      dates.get(loan.date).push(loan);
+    }
     const known = new Set(
         a
           .getAllTransactions()
@@ -281,7 +290,17 @@ class ImportUI {
         if (!this.book.sheets && r.cells.length !== expected) throw Error('Número de columnas distinto');
         const t = Statement.parse(r, map, config);
         const key = this.duplicateKey(t, account);
-        const dup = known.has(key) ? 'Ya en cuenta' : seen.has(key) ? 'Repetido en archivo' : '';
+        const dates = t.type === 'expense' && installments.get(cents(t.amount));
+        const candidates = dates
+          ? [0, -1, 1, -2, 2, -3, 3].flatMap((n) => dates.get(Planning.offset(t.date, n)) || [])
+          : [];
+        const dup = known.has(key)
+          ? 'Ya en cuenta'
+          : seen.has(key)
+            ? 'Repetido en archivo'
+            : candidates.length
+              ? 'Posible cuota · ' + candidates[0].concept
+              : '';
         seen.add(key);
         const group = cats.filter((c) => c.type === t.type);
         const category = group.find((c) => Statement.norm(c.name) === t.sourceCategory);
@@ -305,6 +324,7 @@ class ImportUI {
           t,
           originalKey,
           dup,
+          matches: t.date <= today() ? candidates.filter((c) => !a.p.checked[c.id]) : [],
           selected: !dup,
           origin: category ? 'Extracto' : rule ? 'Regla' : '',
         };
@@ -397,7 +417,7 @@ class ImportUI {
       ]
         .map(([v, n]) => opt(v, n))
         .join('') +
-      '</select><button id="ibNew">Solo nuevos</button><button id="ibNone">Desmarcar todo</button></div><p>Los duplicados se buscan por cuenta, fecha, concepto original, tipo e importe. Solo se añadirán si los marcas. Los cambios de concepto y categoría se aplican a las filas coincidentes en esta vista. Si renombras un concepto, al confirmar también se actualizarán los movimientos guardados con ese nombre. Los errores quedan excluidos.</p><div id="ibList" class="scroll26"></div><div class="tools26" id="ibPages"></div><p id="ibNote"></p><label class="tick26"><input type="checkbox" id="ibChecked"> Marcar como conciliados los movimientos hasta hoy</label>';
+      '</select><button id="ibNew">Solo nuevos</button><button id="ibNone">Desmarcar todo</button></div><p>Para conciliar un cargo con una cuota, elige la cuota sin marcar la fila como movimiento nuevo. Se conserva el vencimiento si el cargo es posterior. Las coincidencias se buscan en la misma cuenta por importe y fecha (±3 días). Los demás duplicados se buscan por cuenta, fecha, concepto original, tipo e importe. Solo se añadirán si los marcas. Los cambios de concepto y categoría se aplican a las filas coincidentes en esta vista. Si renombras un concepto, al confirmar también se actualizarán los movimientos guardados con ese nombre. Los errores quedan excluidos.</p><div id="ibList" class="scroll26"></div><div class="tools26" id="ibPages"></div><p id="ibNote"></p><label class="tick26"><input type="checkbox" id="ibChecked"> Marcar como conciliados los movimientos hasta hoy</label>';
     const updateNotice = document.createElement('p');
     updateNotice.id = 'ibNotice';
     updateNotice.setAttribute('role', 'status');
@@ -445,11 +465,17 @@ class ImportUI {
     );
     $('ibFilter').onchange = () => this.list(0);
     $('ibNew').onclick = () => {
-      for (const r of rows) r.selected = !!r.t && !r.dup;
+      for (const r of rows) {
+        r.link = null;
+        r.selected = !!r.t && !r.dup;
+      }
       this.list(0);
     };
     $('ibNone').onclick = () => {
-      for (const r of rows) r.selected = false;
+      for (const r of rows) {
+        r.link = null;
+        r.selected = false;
+      }
       this.list(0);
     };
     this.list(0);
@@ -457,7 +483,10 @@ class ImportUI {
   list(page) {
     const filter = $('ibFilter').value;
     const rows = this.rows.filter(
-      (r) => ({ all: true, new: r.t && !r.dup, dup: r.dup, error: r.error, marked: r.selected })[filter],
+      (r) =>
+        ({ all: true, new: r.t && !r.dup, dup: r.dup, error: r.error, marked: r.selected || r.link })[
+          filter
+        ],
     );
     const pages = Math.max(1, Math.ceil(rows.length / 40));
     page = Math.max(0, Math.min(pages - 1, page));
@@ -469,7 +498,7 @@ class ImportUI {
         .join('');
     const body = rows
       .slice(page * 40, page * 40 + 40)
-      .map(({ i, line, t, selected, error, raw, dup, origin }) => {
+      .map(({ i, line, t, selected, error, raw, dup, origin, matches, link }) => {
         if (error)
           return (
             '<tr><td>' +
@@ -501,7 +530,20 @@ class ImportUI {
           (dup ? 'flag26' : '') +
           '">' +
           esc(dup || origin || 'Nuevo') +
-          '</span></td><td class="' +
+          '</span>' +
+          (matches?.length
+            ? '<select aria-label="Conciliar cuota de la fila ' +
+              line +
+              '" data-link="' +
+              i +
+              '">' +
+              opt('', 'Sin vincular', link) +
+              matches
+                .map((c) => opt(c.id, 'Conciliar · ' + c.concept + ' · ' + dateLabel(c.date), link))
+                .join('') +
+              '</select>'
+            : '') +
+          '</td><td class="' +
           (t.type === 'income' ? 'plus26' : '') +
           '">' +
           amt(signed(t)) +
@@ -529,7 +571,20 @@ class ImportUI {
     };
     $('ibList').onchange = (e) => {
       const x = e.target;
-      if (x.dataset.index !== undefined) this.rows[x.dataset.index].selected = x.checked;
+      if (x.dataset.link !== undefined) {
+        const r = this.rows[x.dataset.link];
+        r.link = x.value;
+        if (r.link) r.selected = false;
+        return this.list(page);
+      }
+      if (x.dataset.index !== undefined) {
+        const r = this.rows[x.dataset.index];
+        r.selected = x.checked;
+        if (r.link) {
+          r.link = null;
+          return this.list(page);
+        }
+      }
       if (x.dataset.category !== undefined) {
         this.changeCategory(this.rows[x.dataset.category], x.value);
         return this.renderRowEdits();
@@ -576,8 +631,9 @@ class ImportUI {
     ]
       .map(([k, v]) => '<div>' + k + '<strong>' + v + '</strong></div>')
       .join('');
-    $('ibNext').textContent = 'Importar ' + n;
-    $('ibNext').disabled = !n || !Number.isSafeInteger(inc + exp);
+    const links = this.rows.filter((r) => r.link).length;
+    $('ibNext').textContent = 'Importar ' + n + (links ? ' · Conciliar ' + links : '');
+    $('ibNext').disabled = (!n && !links) || !Number.isSafeInteger(inc + exp);
     $('ibNote').textContent =
       (missing
         ? missing + ' sin categoría. Se usará «Sin clasificar» y se creará si hace falta. '
@@ -588,7 +644,12 @@ class ImportUI {
     const a = this.a,
       selected = this.rows.filter((r) => r.selected),
       account = this.account;
-    if (!this.live() || !selected.length || this.busy) return;
+    const links = this.rows.filter((r) => r.link);
+    if (!this.live() || (!selected.length && !links.length) || this.busy) return;
+    if (new Set(links.map((r) => r.link)).size !== links.length)
+      return this.warn('Solo puedes asociar un cargo a cada cuota.');
+    if (links.some((r) => !r.matches.some((c) => c.id === r.link) || r.selected))
+      return this.warn('Revisa las cuotas seleccionadas.');
     if (a._locking || a.db.revision !== this.revision)
       return this.warn('Los datos han cambiado. Vuelve a preparar el extracto.');
     if (a.sync.conflict || (!a.demo && a.sync.base !== Sync.token()))
@@ -608,6 +669,11 @@ class ImportUI {
           ' movimientos a ' +
           a.p.accounts.find((x) => x.id === account).name +
           '?' +
+          (links.length
+            ? ' Se conciliarán ' +
+              links.length +
+              ' cuotas sin añadir gastos nuevos. Si el cargo es anterior se registrará en la fecha del cargo.'
+            : '') +
           (repeats ? ' Incluyes ' + repeats + ' posibles duplicados.' : '') +
           (remembered
             ? ' Se aplicarán nombres recordados a ' + remembered + ' movimientos nuevos.'
@@ -631,6 +697,14 @@ class ImportUI {
       map = { ...a.p.map },
       checked = { ...a.p.checked };
     try {
+      const paid = { ...a.p.paid },
+        early216 = { ...a.p.early216 };
+      for (const r of links) {
+        const c = r.matches.find((c) => c.id === r.link);
+        paid[c.id] = true;
+        checked[c.id] = true;
+        if (r.t.date < c.date) early216[c.id] = r.t.date;
+      }
       const batch = selected.map(({ t }) => {
         const tx = { ...t, id: uid() };
         if (!tx.category) {
@@ -657,12 +731,22 @@ class ImportUI {
         .filter((rule) => !edits.has(Ledger.conceptKey(rule.original)))
         .concat([...edits.values()]);
       const transactions = db.transactions.map((t) => historical.get(t.id) || t).concat(batch);
-      Integrity.check({ ...db, transactions, categories, plus: { ...a.p, map, checked, importNames } });
+      Integrity.check({
+        ...db,
+        transactions,
+        categories,
+        plus: { ...a.p, map, checked, importNames, paid, early216 },
+      });
       a.p.importNames = importNames;
       db.transactions = transactions;
       db.categories = categories;
       a.p.map = map;
       a.p.checked = checked;
+      if (links.length) {
+        a.p.paid = paid;
+        a.p.early216 = early216;
+        a._loanTxCache = null;
+      }
       this.dialog.close();
       a.renderAll();
       const saved = await a.saveData({
@@ -675,6 +759,7 @@ class ImportUI {
         saved
           ? batch.length +
               ' movimientos añadidos' +
+              (links.length ? ' · ' + links.length + ' cuotas conciliadas' : '') +
               (a.demo ? ' en la demo.' : ' · Puedes deshacer el lote.')
           : 'Lote añadido en memoria. Guardado en pausa. Conserva una copia.',
         saved ? 'success' : 'error',

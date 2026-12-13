@@ -1,4 +1,10 @@
-# Gestor Financiero 2.15
+# Gestor Financiero 2.16
+
+## Movimientos en la 2.16
+
+`MovementViews` separa los estados antes de construir el selector de meses. Las previsiones recurrentes usan el horizonte de 95 días del motor existente y las suscripciones muestran la próxima renovación. `plus.early216` asocia el identificador de cuota con la fecha del anticipo. El vencimiento se calcula desde el contrato y el resto de cuotas conserva su fecha.
+
+Ejecuta `node cuotas.cjs` y `WEBKIT=1 node cuotas.cjs` para comprobar 14 cuotas futuras, confirmación, anticipo, reapertura, conciliación de extracto, deshacer y previsiones.
 
 ## Catálogo de la 2.15
 
@@ -38,7 +44,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.15.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.16.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -171,7 +177,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.15.html ../index.html
+cmp Gestor_Financiero_2.16.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```
