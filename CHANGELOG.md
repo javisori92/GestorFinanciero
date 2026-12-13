@@ -138,6 +138,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Comprobación manual del archivo vinculado y automática al recuperar la visibilidad de la pestaña. Pausa del guardado si se detectan cambios externos.
 - Pruebas en Chromium y WebKit. Se conserva el formato de la 2.13.2 y el ajuste de pantalla del iPad.
 
+## 2.15 · Categorías para bóvedas nuevas
+
+- Asistente opcional con 8 categorías de ingresos, 26 de gastos y 3 cuentas para ahorro, inversiones y emergencias. Presupuestos iniciales a cero.
+- Iconos vectoriales, colores, favoritas, recientes, búsqueda, subcategorías y orden manual, alfabético o por frecuencia.
+- Activación y desactivación, detección de nombres duplicados por tipo y restauración de opciones que falten.
+- El catálogo no se instala al abrir una bóveda existente. Se comprueba la conservación de categorías y presupuestos anteriores.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -163,3 +170,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.13.1 | `6739991f70d64eec27418a3aa7e0831d0981cec7bdb26b961c3946998addf115` |
 | 2.13.2 | `2839b4d880613354c799d67e77f1e0d243492130cbde1134107217d039edd5de` |
 | 2.14 | `94e5154a7d163dea35a7218a1e288f8424517c47cc443068e099fd5cd5ae8a2f` |
+| 2.15 | `4604aaa9706a4edc730aaaec0ab3b66164e8b2184d56ce34e721ff39286c2d91` |

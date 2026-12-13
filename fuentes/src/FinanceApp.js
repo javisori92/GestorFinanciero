@@ -976,7 +976,7 @@ class FinanceApp extends FinanceCore {
         'flex items-center justify-between gap-3 p-3 rounded-xl bg-white/5 border border-white/10';
       row.innerHTML = `
                         <div class="min-w-0">
-                            <div class="text-xs font-medium text-white truncate">${escapeHTML(cat.icon)} ${escapeHTML(item.tx.concept)}</div>
+                            <div class="text-xs font-medium text-white truncate">${this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)} ${escapeHTML(item.tx.concept)}</div>
                             <div class="text-[11px] ${item.overdue ? 'text-apple-orange' : 'text-gray-400'}">${item.overdue ? 'Sin registrar · ' : ''}${escapeHTML(formatDateDisplay(item.dueISO))} · ${item.isLoan ? 'Préstamo' : item.recurrence === 'annual' ? 'Anual' : 'Mensual'}</div>
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
@@ -1088,7 +1088,7 @@ class FinanceApp extends FinanceCore {
       tr.innerHTML = `
                         <td class="py-2.5 text-gray-400">${escapeHTML(formatDateDisplay(tx.date))}</td>
                         <td class="py-2.5 font-medium text-white">${escapeHTML(tx.concept)}</td>
-                        <td class="py-2.5 text-gray-400"><span class="mr-1">${escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}</td>
+                        <td class="py-2.5 text-gray-400"><span class="mr-1">${this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}</td>
                         <td class="py-2.5 text-right font-semibold ${tx.type === 'income' ? 'text-apple-green' : 'text-white'}">
                             ${tx.type === 'income' ? '+' : '-'}${this.formatCurrency(tx.amount)}
                         </td>
@@ -1394,7 +1394,7 @@ class FinanceApp extends FinanceCore {
                         </td>
                         <td class="p-3.5 text-gray-300">
                             <span class="px-2 py-0.5 rounded-md bg-white/10 text-[11px]">
-                                <span class="tx-icon">${escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}
+                                <span class="tx-icon">${this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}
                             </span>
                         </td>
                         <td class="p-3.5 text-gray-400 text-[11px]">${escapeHTML(recurrenceLabel)}</td>
@@ -1531,6 +1531,7 @@ class FinanceApp extends FinanceCore {
     sheet.querySelector('button').focus({ preventScroll: true });
 
     const typeSelect = document.getElementById('tx-type');
+    if (this.p.catalog215) return Catalog.picker(this, initialCategory);
     const categorySelect = document.getElementById('tx-category');
     typeSelect.addEventListener('change', () => {
       const selectedType = typeSelect.value;
@@ -1691,7 +1692,10 @@ class FinanceApp extends FinanceCore {
 
     const currentTxs = this.getTransactionsForMonth(this.selectedMonth);
 
-    this.db.categories.forEach((cat) => {
+    $('tools215')?.remove();
+    if (this.p.catalog215) Catalog.controls(this, grid);
+    const ordered = this.p.catalog215 ? Catalog.sorted(this.db) : this.db.categories;
+    ordered.forEach((cat, index) => {
       const spent = Money.total(
         currentTxs.filter((t) => t.category === cat.id && t.type === 'expense'),
         (t) => Number(t.amount),
@@ -1711,10 +1715,10 @@ class FinanceApp extends FinanceCore {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2.5">
                                 <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg bg-white/10" style="border-left: 3px solid ${cat.color}">
-                                    ${escapeHTML(cat.icon)}
+                                    ${this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)}
                                 </div>
                                 <div>
-                                    <h4 class="text-xs font-bold text-white">${escapeHTML(cat.name)}</h4>
+                                    <h4 class="text-xs font-bold text-white">${escapeHTML(this.p.catalog215 ? Catalog.label(this.db, cat) : cat.name)}</h4>
                                     <span class="text-[10px] text-gray-400 uppercase tracking-wider">${cat.type === 'expense' ? 'Gasto' : 'Ingreso'}</span>
                                 </div>
                             </div>
@@ -1746,6 +1750,7 @@ class FinanceApp extends FinanceCore {
                         `
                         }
                     `;
+      if (this.p.catalog215) Catalog.actions(this, cat, card, ordered, index);
       grid.appendChild(card);
     });
   }
@@ -1985,7 +1990,7 @@ class FinanceApp extends FinanceCore {
                                 <div class="w-10 h-10 rounded-xl bg-apple-purple/20 text-apple-purple flex items-center justify-center shrink-0"><i class="fa-solid ${type.icon}" aria-hidden="true"></i></div>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-white truncate">${escapeHTML(loan.name)}</div>
-                                    <div class="text-[11px] text-gray-400 truncate">${escapeHTML(type.label)}${loan.lender ? ' · ' + escapeHTML(loan.lender) : ''}${cat ? ' · ' + escapeHTML(cat.icon) + ' ' + escapeHTML(cat.name) : ''}</div>
+                                    <div class="text-[11px] text-gray-400 truncate">${escapeHTML(type.label)}${loan.lender ? ' · ' + escapeHTML(loan.lender) : ''}${cat ? ' · ' + (this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)) + ' ' + escapeHTML(cat.name) : ''}</div>
                                 </div>
                             </div>
                             <span class="px-2 py-0.5 rounded text-[11px] font-medium whitespace-nowrap ${statusTone}">${escapeHTML(statusText)}</span>
@@ -2047,7 +2052,7 @@ class FinanceApp extends FinanceCore {
     const today = this.localDateInputValue();
 
     const expenseCategories = this.db.categories
-      .filter((c) => c.type === 'expense')
+      .filter((c) => c.type === 'expense' && (!c.off215 || loan?.category === c.id))
       .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
     const loansCategory =
       expenseCategories.find((c) => c.id === 'cat_prestamos') ||
@@ -3540,6 +3545,7 @@ class FinanceApp extends FinanceCore {
                         </form>
                     </div>
                 `;
+    if (this.p.catalog215) Catalog.parent(this, editingCat);
   }
 
   editCategoryModal(id) {
@@ -3550,15 +3556,17 @@ class FinanceApp extends FinanceCore {
   async saveCategory(e, existingId) {
     e.preventDefault();
     const name = document.getElementById('cat-name').value.trim();
-    const icon = (document.getElementById('cat-icon').value || '🏷️').trim().slice(0, 32);
+    const icon = (document.getElementById('cat-icon').value || (this.p.catalog215 ? '' : '🏷️'))
+      .trim()
+      .slice(0, 32);
     const colorInput = document.getElementById('cat-color').value;
     const color = /^#[0-9a-fA-F]{6}$/.test(colorInput) ? colorInput : '#0A84FF';
     const type = document.getElementById('cat-type').value;
     const group = document.getElementById('cat-group').value;
     const budget = Money.round(Number(document.getElementById('cat-budget').value));
 
-    if (!name || name.length > 100) {
-      this.showToast('El nombre debe tener entre 1 y 100 caracteres.', 'error');
+    if (!name || name.length > 100 || (this.p.catalog215 && !Catalog.key(name))) {
+      this.showToast('Introduce un nombre de hasta 100 caracteres con letras o números.', 'error');
       return;
     }
     if (!Number.isFinite(budget) || budget < 0) {
@@ -3572,7 +3580,10 @@ class FinanceApp extends FinanceCore {
     if (
       this.db.categories.some(
         (c) =>
-          c.id !== existingId && c.name.toLocaleLowerCase('es-ES') === name.toLocaleLowerCase('es-ES'),
+          c.id !== existingId &&
+          (this.p.catalog215
+            ? c.type === type && Catalog.key(c.name) === Catalog.key(name)
+            : c.name.toLocaleLowerCase('es-ES') === name.toLocaleLowerCase('es-ES')),
       )
     ) {
       this.showToast('Ya existe una categoría con ese nombre.', 'error');
@@ -3582,11 +3593,25 @@ class FinanceApp extends FinanceCore {
     if (existingId) {
       const idx = this.db.categories.findIndex((c) => c.id === existingId);
       if (idx < 0) return;
-      this.db.categories[idx] = { id: existingId, name, icon, color, type, group, budget };
+      this.db.categories[idx] = {
+        ...this.db.categories[idx],
+        id: existingId,
+        name,
+        icon,
+        color,
+        type,
+        group,
+        budget,
+        ...(this.p.catalog215
+          ? { glyph215: $('glyph215').value, parent215: $('parent215').value || undefined }
+          : {}),
+      };
       this.showToast('Categoría actualizada.', 'success');
     } else {
       this.db.categories.push({
         id: `cat_${crypto.randomUUID()}`,
+        ...(this.p.catalog215 ? { glyph215: $('glyph215').value } : {}),
+        ...($('parent215')?.value ? { parent215: $('parent215').value } : {}),
         name,
         icon,
         color,
@@ -3604,6 +3629,18 @@ class FinanceApp extends FinanceCore {
   async deleteCategory(id) {
     const usedCount = this.db.transactions.filter((t) => t.category === id).length;
     const loanCount = (this.db.loans || []).filter((loan) => loan.category === id).length;
+    if (
+      this.p.catalog215 &&
+      (usedCount ||
+        loanCount ||
+        this.db.categories.some((c) => c.parent215 === id) ||
+        this.db.categories.filter((c) => c.type === this.db.categories.find((x) => x.id === id)?.type)
+          .length <= 1)
+    )
+      return this.showToast(
+        'Conserva las categorías vinculadas o la última de su tipo. Puedes desactivarlas.',
+        'warning',
+      );
     let detail = usedCount ? ` Hay ${usedCount} movimiento(s) asociados; quedarán sin categoría.` : '';
     if (loanCount)
       detail += ` Hay ${loanCount} préstamo(s) que usan esta categoría; sus cuotas quedarán sin categoría.`;
@@ -3980,7 +4017,7 @@ class FinanceApp extends FinanceCore {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-white/5 transition';
         tr.innerHTML = `
-                        <td class="p-3 text-white font-medium"><span class="mr-1">${escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}</td>
+                        <td class="p-3 text-white font-medium"><span class="mr-1">${this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}</td>
                         <td class="p-3 text-right text-gray-400 font-mono">${this.formatCurrency(budget)}</td>
                         <td class="p-3 text-right text-white font-mono">${this.formatCurrency(spent)}</td>
                         <td class="p-3 text-right font-mono font-semibold ${diff >= 0 ? 'text-apple-green' : 'text-apple-red'}">
@@ -4039,7 +4076,7 @@ class FinanceApp extends FinanceCore {
       tr.className = 'hover:bg-white/5 transition';
       tr.innerHTML = `
                         <td class="p-3 text-white font-medium">${escapeHTML(tx.concept)}${badge}</td>
-                        <td class="p-3 text-gray-300"><span class="mr-1">${escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}</td>
+                        <td class="p-3 text-gray-300"><span class="mr-1">${this.p.catalog215 ? Catalog.glyph(cat) : escapeHTML(cat.icon)}</span> ${escapeHTML(cat.name)}</td>
                         <td class="p-3 text-gray-400 whitespace-nowrap">${escapeHTML(formatDateDisplay(tx.date))}</td>
                         <td class="p-3 text-right font-mono text-apple-red whitespace-nowrap">${this.formatCurrency(tx.amount)}</td>
                     `;

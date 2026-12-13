@@ -1,4 +1,10 @@
-# Gestor Financiero 2.14
+# Gestor Financiero 2.15
+
+## Catálogo de la 2.15
+
+Solo el flujo de creación instala el catálogo. La marca `plus.catalog215` conserva la ordenación y habilita los controles específicos de las nuevas bóvedas. Las subcategorías usan una referencia a la categoría principal. Las reservas se representan como cuentas de ahorro o inversión. Evita editar una bóveda nueva con versiones previas, que desconocen estas preferencias.
+
+Ejecuta `node catalogo.cjs` o `WEBKIT=1 node catalogo.cjs` para comprobar una bóveda sin marca y el flujo de creación, personalización y reapertura de una nueva.
 
 ## Comparación entre dispositivos en la 2.14
 
@@ -32,7 +38,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.14.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.15.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -165,7 +171,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.14.html ../index.html
+cmp Gestor_Financiero_2.15.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```

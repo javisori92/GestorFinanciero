@@ -231,7 +231,7 @@ class PlanningUI {
             'Categoría',
             opt('', 'Todos los gastos', p.category) +
               a.db.categories
-                .filter((c) => c.type === 'expense')
+                .filter((c) => c.type === 'expense' && (!c.off215 || p.category === c.id))
                 .map((c) => opt(c.id, c.name, p.category))
                 .join(''),
           ) +

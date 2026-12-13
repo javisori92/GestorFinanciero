@@ -259,7 +259,7 @@ class ImportUI {
           .map((t) => this.duplicateKey(t, account)),
       ),
       seen = new Set();
-    const cats = a.db.categories;
+    const cats = a.db.categories.filter((c) => !c.off215);
     const rules = Object.values(a.p.rules)
       .map((v) => v.split('\n'))
       .filter((r) => r[1])
@@ -326,7 +326,11 @@ class ImportUI {
     const group = this.rows.filter((r) => r.originalKey === row.originalKey);
     const changed = group.filter((r) => r.t.concept !== name).length;
     if (!changed) return;
-    this.edits.set(row.originalKey, { id: this.aliases.get(row.originalKey)?.id || uid(), original: row.t.sourceConcept, name });
+    this.edits.set(row.originalKey, {
+      id: this.aliases.get(row.originalKey)?.id || uid(),
+      original: row.t.sourceConcept,
+      name,
+    });
     for (const r of group) r.t.concept = name;
     this.notice('Concepto cambiado a «' + name + '» en ' + changed + ' filas de la vista previa.');
   }
@@ -339,7 +343,9 @@ class ImportUI {
       r.t.category = value;
     }
     const name = this.a.db.categories.find((c) => c.id === value)?.name || 'Sin clasificar';
-    this.notice('Categoría «' + name + '» aplicada a ' + changed + ' filas con el mismo concepto y tipo.');
+    this.notice(
+      'Categoría «' + name + '» aplicada a ' + changed + ' filas con el mismo concepto y tipo.',
+    );
   }
   notice(text) {
     this.warn();
@@ -359,14 +365,20 @@ class ImportUI {
     this.totals();
   }
   historicalRenames(edits) {
-    return new Map(this.a.db.transactions.flatMap((t) => {
-      const key = Ledger.conceptKey(t.sourceConcept || t.concept);
-      const edit = edits.get(key);
-      const before = this.aliases.get(key)?.name;
-      if (!edit || edit.name === t.concept ||
-          (Ledger.conceptKey(t.concept) !== key && t.concept !== before)) return [];
-      return [[t.id, { ...t, sourceConcept: t.sourceConcept || t.concept, concept: edit.name }]];
-    }));
+    return new Map(
+      this.a.db.transactions.flatMap((t) => {
+        const key = Ledger.conceptKey(t.sourceConcept || t.concept);
+        const edit = edits.get(key);
+        const before = this.aliases.get(key)?.name;
+        if (
+          !edit ||
+          edit.name === t.concept ||
+          (Ledger.conceptKey(t.concept) !== key && t.concept !== before)
+        )
+          return [];
+        return [[t.id, { ...t, sourceConcept: t.sourceConcept || t.concept, concept: edit.name }]];
+      }),
+    );
   }
   show() {
     const a = this.a,
@@ -392,7 +404,9 @@ class ImportUI {
     $('ibTotals').after(updateNotice);
     if (this.remembered.size) {
       const details = document.createElement('details');
-      details.innerHTML = '<summary>Nombres recordados · ' + this.remembered.size +
+      details.innerHTML =
+        '<summary>Nombres recordados · ' +
+        this.remembered.size +
         '</summary><label class="tick26"><input type="checkbox" id="ibUseNames" checked> Aplicar nombres recordados en esta importación</label><ul></ul>';
       const list = details.querySelector('ul');
       for (const rule of [...this.remembered.values()].slice(0, 20)) {
@@ -402,7 +416,10 @@ class ImportUI {
       }
       if (this.remembered.size > 20) {
         const li = document.createElement('li');
-        li.textContent = 'Y ' + (this.remembered.size - 20) + ' más. Consulta el concepto original debajo de cada fila.';
+        li.textContent =
+          'Y ' +
+          (this.remembered.size - 20) +
+          ' más. Consulta el concepto original debajo de cada fila.';
         list.append(li);
       }
       $('ibTotals').after(details);
@@ -413,8 +430,11 @@ class ImportUI {
           r.t.concept = (this.useAliases && this.aliases.get(r.originalKey)?.name) || r.t.sourceConcept;
         }
         this.renderRowEdits();
-        this.notice(this.useAliases ? 'Nombres recordados aplicados en la vista previa.' :
-          'Nombres originales recuperados en la vista previa. Se mantienen tus cambios manuales.');
+        this.notice(
+          this.useAliases
+            ? 'Nombres recordados aplicados en la vista previa.'
+            : 'Nombres originales recuperados en la vista previa. Se mantienen tus cambios manuales.',
+        );
       };
     }
     this.actions(
@@ -444,7 +464,7 @@ class ImportUI {
     const options = (t) =>
       '<option value="">Sin clasificar</option>' +
       this.a.db.categories
-        .filter((c) => c.type === t.type && c.name !== 'Sin clasificar')
+        .filter((c) => !c.off215 && c.type === t.type && c.name !== 'Sin clasificar')
         .map((c) => opt(c.id, c.name, t.category))
         .join('');
     const body = rows
@@ -468,7 +488,11 @@ class ImportUI {
           '> ' +
           line +
           '</label></td><td><input class="concept26" type="text" maxlength="180" aria-label="Concepto de la fila ' +
-          line + '" data-concept="' + i + '" value="' + esc(t.concept) +
+          line +
+          '" data-concept="' +
+          i +
+          '" value="' +
+          esc(t.concept) +
           '"><small class="original26">' +
           (t.concept !== t.sourceConcept ? 'Original: ' + esc(t.sourceConcept) : '') +
           '</small>' +
@@ -574,7 +598,9 @@ class ImportUI {
     for (const { originalKey } of selected)
       if (this.edits.has(originalKey)) edits.set(originalKey, this.edits.get(originalKey));
     const historical = this.historicalRenames(edits);
-    const remembered = selected.filter((r) => !edits.has(r.originalKey) && r.t.concept !== r.t.sourceConcept).length;
+    const remembered = selected.filter(
+      (r) => !edits.has(r.originalKey) && r.t.concept !== r.t.sourceConcept,
+    ).length;
     if (
       !confirm(
         '¿Añadir ' +
@@ -583,9 +609,17 @@ class ImportUI {
           a.p.accounts.find((x) => x.id === account).name +
           '?' +
           (repeats ? ' Incluyes ' + repeats + ' posibles duplicados.' : '') +
-          (remembered ? ' Se aplicarán nombres recordados a ' + remembered + ' movimientos nuevos.' : '') +
-          (historical.size ? ' Se renombrarán también ' + historical.size + ' movimientos ya guardados.' : '') +
-          (edits.size ? ' Se recordará el nombre elegido de ' + edits.size + ' conceptos para futuras importaciones.' : '') +
+          (remembered
+            ? ' Se aplicarán nombres recordados a ' + remembered + ' movimientos nuevos.'
+            : '') +
+          (historical.size
+            ? ' Se renombrarán también ' + historical.size + ' movimientos ya guardados.'
+            : '') +
+          (edits.size
+            ? ' Se recordará el nombre elegido de ' +
+              edits.size +
+              ' conceptos para futuras importaciones.'
+            : '') +
           ' Podrás deshacer el lote completo.',
       )
     )
@@ -619,7 +653,8 @@ class ImportUI {
         if ($('ibChecked').checked && tx.date <= today()) checked[tx.id] = true;
         return tx;
       });
-      const importNames = a.p.importNames.filter((rule) => !edits.has(Ledger.conceptKey(rule.original)))
+      const importNames = a.p.importNames
+        .filter((rule) => !edits.has(Ledger.conceptKey(rule.original)))
         .concat([...edits.values()]);
       const transactions = db.transactions.map((t) => historical.get(t.id) || t).concat(batch);
       Integrity.check({ ...db, transactions, categories, plus: { ...a.p, map, checked, importNames } });

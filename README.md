@@ -1,6 +1,14 @@
-# Gestor Financiero 2.14
+# Gestor Financiero 2.15
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Crear una bóveda en la 2.15
+
+Abre **Crear nueva bóveda → Personalizar categorías** para elegir entre 8 ingresos, 26 gastos y 3 cuentas opcionales de ahorro e inversión. Por defecto se incluyen todas las opciones. Los presupuestos y los saldos iniciales empiezan a cero. Selecciona al menos un ingreso y un gasto.
+
+En **Presupuestos → Por categoría** puedes ordenar, marcar favoritas, desactivar y recuperar categorías. Para crear una subcategoría, elige una categoría principal del mismo tipo. En un movimiento, busca por el nombre de la categoría o de su grupo. Usa Bizum y Transferencias para pagos entre personas. Entre cuentas propias, utiliza **Cuentas → Transferencia**.
+
+Las bóvedas anteriores y la demo mantienen su configuración original. Para probar el catálogo nuevo sin sustituir la copia local activa, abre la aplicación en otro perfil del navegador.
 
 ## Pasar del ordenador al iPad o al móvil
 

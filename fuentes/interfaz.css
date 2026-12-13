@@ -3065,3 +3065,131 @@ dialog.studio.review214 {
   background: #06122599;
   backdrop-filter: blur(6px);
 }
+
+/* 2.15 · Catálogo opcional de nuevas bóvedas */
+.choose215,
+#tools215 {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 13px;
+  background: var(--paper);
+}
+.choose215 summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 24px;
+}
+#entry .choose215 small {
+  display: inline;
+  color: var(--action);
+  margin-left: 5px;
+}
+#entry .choose215 fieldset {
+  margin-top: 12px;
+}
+#entry .choose215 legend {
+  font-weight: 700;
+  color: var(--action);
+}
+#entry .choose215 label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  min-height: 40px;
+  margin: 0;
+  color: var(--ink);
+}
+#entry .choose215 input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--action);
+}
+.choose215 i {
+  width: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+#entry .choose215 p,
+#tools215 p {
+  font-size: 12px;
+  margin: 8px 0;
+  color: var(--muted);
+}
+#tools215 > div,
+.actions215,
+.pick215 div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#tools215 > div {
+  justify-content: space-between;
+}
+#tools215 select,
+.actions215 button,
+.pick215 button {
+  background: var(--tint);
+  color: var(--action);
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  min-height: 38px;
+  overflow-wrap: anywhere;
+}
+.actions215 button:not(:nth-child(2)) {
+  font-size: 18px;
+  min-width: 40px;
+}
+.actions215 button:nth-child(2) {
+  margin-right: auto;
+}
+.off215 {
+  border-style: dashed !important;
+}
+.off215 h4 {
+  text-decoration: line-through;
+}
+.pick215 input,
+#glyph215,
+#parent215 {
+  width: 100%;
+  padding: 10px;
+  min-width: 0;
+}
+.pick215 div:not(:empty) {
+  margin-top: 6px;
+}
+#cat-form:has(#parent215) .grid > div {
+  min-width: 0;
+}
+#cat-form:has(#parent215) select {
+  max-width: 100%;
+}
+#categories-grid:has(.actions215) > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#tx-form .pick215 + .grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+#tools215 input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  font-size: 16px;
+}
+#categories-grid > [hidden] {
+  display: none !important;
+}
+#tools215 button.act {
+  background: var(--tint);
+  color: var(--action);
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}

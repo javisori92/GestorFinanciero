@@ -302,6 +302,7 @@ class Access {
         passInput('vault-password-input', 'Contraseña', 'new-password') +
         '<div id="meter"><i></i></div><small id="strength">Mínimo 14 caracteres. Prueba con una frase larga.</small>' +
         passInput('pass-repeat', 'Confirmar contraseña', 'new-password') +
+        Catalog.wizard() +
         this.tail('Crear y guardar bóveda', 'Si pierdes la contraseña, no podrás recuperar tus datos.') +
         '</form>',
       'new-name',
@@ -390,6 +391,13 @@ class Access {
         .replace(/\.vault$/i, '')
         .trim();
       if (!name || /[\\/:*?"<>|]/.test(name)) return this.error('Escribe un nombre de archivo válido.');
+      x.selection = Catalog.selection();
+      if (
+        !['income', 'expense'].every((type) =>
+          Catalog.items.some((c) => c.type === type && x.selection.has(c.id)),
+        )
+      )
+        return this.error('Elige al menos una categoría de ingreso y otra de gasto.');
       x.name = name + '.vault';
       const err = a.validateNewPassword(pw);
       if (err) return this.error(err);
@@ -448,6 +456,7 @@ class Access {
         a.fileHandle = handle || null;
         a.sync.file = hash;
         a.db = a.getEmptyDefaultDB();
+        Catalog.install(a.db, x.selection);
         a.db.vaultName = x.name;
         a.beginJournal();
         await a.prepareEncryptionKey(pw);

@@ -10,6 +10,7 @@ class Ledger {
     if (!p || typeof p !== 'object' || (p.version && p.version !== 2))
       throw Error('Versión incompatible');
     let data = { version: 2, id: safeId(p.id) ? p.id : uid(), auto: p.auto !== false };
+    if (['alpha', 'usage', 'manual'].includes(p.catalog215)) data.catalog215 = p.catalog215;
     for (let k of [
       'targets',
       'rules',

@@ -557,7 +557,7 @@ class FinanceWorkspace {
   }
   categories(type, x) {
     return this.a.db.categories
-      .filter((c) => c.type === type)
+      .filter((c) => c.type === type && (!c.off215 || c.id === x))
       .map((c) => opt(c.id, c.name, x))
       .join('');
   }
@@ -712,6 +712,7 @@ class FinanceWorkspace {
       'Reglas de clasificación',
       '<p>Al crear un movimiento, se propondrá la categoría de la coincidencia más larga del mismo tipo. Puedes cambiarla antes de guardar.</p><input id="pattern25" maxlength="70" placeholder="El concepto contiene…"><select id="target25">' +
         this.a.db.categories
+          .filter((c) => !c.off215)
           .map((c) => opt(c.id, (c.type === 'expense' ? 'Gasto · ' : 'Ingreso · ') + c.name))
           .join('') +
         '</select><button class="act primary" id="newRule25">Crear regla</button><div id="list25"></div>',
