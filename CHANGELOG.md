@@ -121,6 +121,11 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Adaptador de pruebas en memoria y seis pruebas de concurrencia, fallos y recuperación en Node.
 - Compatibilidad de ida y vuelta con la 2.12 comprobada con datos ficticios.
 
+## 2.13.1 · Barra de estado en iPad
+
+- Espacio superior mínimo de 28 px en iPad para evitar que la hora y la batería tapen la cabecera. Se respeta el margen del sistema cuando es mayor.
+- Ajustes en la pantalla de apertura, avisos y ventanas superpuestas. Pruebas simuladas en vertical, horizontal y ventana estrecha.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -143,3 +148,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.11.1 | `525115c18a0cd5ebc5a58249ac99118d50a0e28e9099af76b1ce20ed36680b2e` |
 | 2.12 | `880a679de2a8ddaca3b2a9086179330434ebd4ae9a9c469603dd51fccdeca8eb` |
 | 2.13 | `585b416f26af3b9cb542eb179c0e3b67168fce2cda64cfd4f2da27d213212ee9` |
+| 2.13.1 | `6739991f70d64eec27418a3aa7e0831d0981cec7bdb26b961c3946998addf115` |

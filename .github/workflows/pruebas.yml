@@ -19,7 +19,7 @@ jobs:
       - name: Compilación reproducible
         run: |
           node compilar.cjs
-          cmp Gestor_Financiero_2.13.html ../index.html
+          cmp Gestor_Financiero_2.13.1.html ../index.html
       - name: Cálculos, integridad y migraciones
         run: node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs plataforma.cjs
       - name: Preparar Chromium
@@ -28,8 +28,9 @@ jobs:
           ./node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Interfaz y recuperación con datos ficticios
         run: |
-          for test in acceso sesiones movimientos lotes importacion graficos salud planes explorar recuperar guardado selector adaptacion; do
+          for test in acceso sesiones movimientos lotes importacion graficos salud planes explorar recuperar guardado selector adaptacion ipad; do
             node "$test.cjs"
           done
           WEBKIT=1 node selector.cjs
           WEBKIT=1 node adaptacion.cjs
+          WEBKIT=1 node ipad.cjs

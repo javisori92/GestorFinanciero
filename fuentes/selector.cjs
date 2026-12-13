@@ -16,7 +16,7 @@ const path = require('node:path');
   });
   await p.route('https://localhost/**', (r) =>
     r.fulfill({
-      path: path.resolve(__dirname, 'Gestor_Financiero_2.13.html'),
+      path: path.resolve(__dirname, 'Gestor_Financiero_2.13.1.html'),
       contentType: 'text/html',
     }),
   );
