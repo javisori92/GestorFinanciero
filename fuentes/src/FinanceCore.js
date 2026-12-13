@@ -294,17 +294,13 @@ class VaultReader {
         color: /^#[0-9a-fA-F]{6}$/.test(String(source.color ?? '')) ? String(source.color) : '#0A84FF',
         budget: Number.isFinite(budgetValue) && budgetValue >= 0 ? Money.round(budgetValue) : 0,
         group,
-        ...(raw.plus?.catalog215
-          ? {
-              ...(typeof source.glyph215 === 'string' && validId(source.glyph215)
-                ? { glyph215: source.glyph215 }
-                : {}),
-              ...(source.off215 === true ? { off215: true } : {}),
-              ...(source.star215 === true ? { star215: true } : {}),
-              ...(Number.isSafeInteger(source.rank215) ? { rank215: source.rank215 } : {}),
-              ...(validId(source.parent215) && source.parent215 ? { parent215: source.parent215 } : {}),
-            }
+        ...(typeof source.glyph215 === 'string' && validId(source.glyph215)
+          ? { glyph215: source.glyph215 }
           : {}),
+        ...(source.off215 === true ? { off215: true } : {}),
+        ...(source.star215 === true ? { star215: true } : {}),
+        ...(Number.isSafeInteger(source.rank215) ? { rank215: source.rank215 } : {}),
+        ...(validId(source.parent215) && source.parent215 ? { parent215: source.parent215 } : {}),
       };
     });
     const usedTxIds = new Set();

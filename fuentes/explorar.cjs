@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
     if (req.url().startsWith('http')) errors.push(req.url());
   });
   p.setDefaultTimeout(4000);
-  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.16.html').href);
+  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.17.html').href);
   await p.getByText('Explorar demo').click();
   const tab = (k) => p.evaluate((k) => app.switchTab(k), k);
   await p.locator('.gf-trend:visible').first().waitFor();

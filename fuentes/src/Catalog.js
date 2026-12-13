@@ -147,7 +147,7 @@ class Catalog {
   }
   static sorted(db) {
     const list = db.categories.slice(),
-      mode = db.plus.catalog215;
+      mode = db.plus.catalog215 || 'manual';
     if (mode === 'alpha') list.sort((a, b) => this.label(db, a).localeCompare(this.label(db, b), 'es'));
     if (mode === 'usage') {
       const freq = new Map();
@@ -221,6 +221,73 @@ class Catalog {
     });
     refresh(initial);
   }
+  static missing(db, c) {
+    if (c.type === 'reserve')
+      return !db.plus.accounts.some((x) => x.id === c.id || this.key(x.name) === this.key(c.name));
+    return !db.categories.some(
+      (x) => x.id === c.id || (x.type === c.type && this.key(c.name) === this.key(x.name)),
+    );
+  }
+  static importOptions(a) {
+    const d = $('editor'),
+      db = a.db;
+    d.onclose = null;
+    const available = this.items.filter((c) => this.missing(db, c));
+    const groups = this.groups
+      .map(([label, type]) => {
+        const entries = available.filter((c) => c.type === type);
+        if (!entries.length) return '';
+        return (
+          '<fieldset><legend>' +
+          (type === 'reserve' ? 'Cuentas opcionales' : label) +
+          '</legend>' +
+          (type === 'reserve'
+            ? '<p>Se crearán como cuentas independientes con saldo inicial de 0 €.</p>'
+            : '') +
+          entries
+            .map(
+              (c) =>
+                '<label><input type="checkbox" value="' +
+                c.id +
+                '">' +
+                icon(c.glyph) +
+                c.name +
+                '</label>',
+            )
+            .join('') +
+          '</fieldset>'
+        );
+      })
+      .join('');
+    d.innerHTML =
+      '<form id="import217"><header><h3>Importar predeterminadas</h3><p>' +
+      (available.length
+        ? 'Elige qué añadir. Se omiten las opciones que ya existen, incluidas las renombradas o desactivadas.'
+        : 'Ya tienes todas las opciones del catálogo.') +
+      '</p></header><div>' +
+      groups +
+      '</div><footer><button type="button" class="act">Cancelar</button><button type="submit" class="act primary" disabled>Añadir (0)</button></footer></form>';
+    const form = $('import217'),
+      submit = form.querySelector('[type=submit]');
+    const picked = () => new Set([...form.querySelectorAll('input:checked')].map((e) => e.value));
+    form.querySelector('[type=button]').onclick = () => d.close();
+    form.onchange = () => {
+      const count = picked().size;
+      submit.disabled = !count;
+      submit.textContent = 'Añadir (' + count + ')';
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      if (!d.open || a.db !== db || a._locking || !a.isVaultUnlocked()) return;
+      const ids = picked();
+      if (!ids.size) return;
+      for (const c of this.defaults()) if (ids.has(c.id) && this.missing(db, c)) db.categories.push(c);
+      this.reserves(db, ids);
+      d.close();
+      a.commit();
+    };
+    d.showModal();
+  }
   static controls(a, grid) {
     const panel = document.createElement('div');
     panel.id = 'tools215';
@@ -233,7 +300,7 @@ class Catalog {
       ]
         .map(([id, label]) => opt(id, label, a.p.catalog215))
         .join('') +
-      '</select><button class="act" type="button">Restaurar predeterminadas</button></div><p>★ marca favoritas. Las categorías desactivadas conservan su historial.</p><div><strong>Ahorro e inversión</strong><button class="act" id="accounts215">Ver cuentas</button></div><p>Entre cuentas propias usa una transferencia interna. Para pagos a otras personas usa Bizum y Transferencias.</p>';
+      '</select><button class="act" type="button">Importar predeterminadas</button></div><p>★ marca favoritas. Las categorías desactivadas conservan su historial.</p><div><strong>Ahorro e inversión</strong><button class="act" id="accounts215">Ver cuentas</button></div><p>Entre cuentas propias usa una transferencia interna. Para pagos a otras personas usa Bizum y Transferencias.</p>';
     const filter = document.createElement('input');
     filter.type = 'search';
     filter.className = 'apple-input';
@@ -249,23 +316,7 @@ class Catalog {
       a.p.catalog215 = e.target.value;
       a.commit();
     };
-    panel.querySelector('button').onclick = () => {
-      if (
-        !confirm(
-          '¿Añadir las categorías y cuentas predeterminadas que faltan? Se conservarán tus cambios y las categorías desactivadas.',
-        )
-      )
-        return;
-      for (const c of this.defaults())
-        if (
-          !a.db.categories.some(
-            (x) => x.id === c.id || (x.type === c.type && this.key(c.name) === this.key(x.name)),
-          )
-        )
-          a.db.categories.push(c);
-      this.reserves(a.db, new Set(this.items.map((c) => c.id)));
-      a.commit();
-    };
+    panel.querySelector('button').onclick = () => this.importOptions(a);
     $('accounts215').onclick = () => a.switchTab('accounts');
   }
   static actions(a, c, card, list, i) {
@@ -293,7 +344,7 @@ class Catalog {
       c.off215 ? 'Activar' : 'Desactivar',
       () => (c.off215 = !c.off215),
     );
-    if (a.p.catalog215 === 'manual')
+    if ((a.p.catalog215 || 'manual') === 'manual')
       for (const [n, mark] of [
         [-1, '↑'],
         [1, '↓'],
@@ -315,6 +366,12 @@ class Catalog {
       this.items.map((x) => opt(x.glyph, x.name, '')).join('') +
       '</select>';
     $('glyph215').value = c?.glyph215 || this.items.find((x) => x.id === c?.id)?.glyph || 'tag';
+    if (c?.icon) {
+      const glyph = $('glyph215');
+      glyph.prepend(new Option('Actual · ' + c.icon, 'keep', true, true));
+      glyph.value = 'keep';
+      $('cat-icon').value = c.icon;
+    }
     const type = $('cat-type');
     const parent = document.createElement('select');
     parent.className = 'apple-input';

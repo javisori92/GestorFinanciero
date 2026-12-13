@@ -1,6 +1,12 @@
-# Gestor Financiero 2.16
+# Gestor Financiero 2.17
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Categorías en la 2.17
+
+En **Presupuestos → Por categoría** puedes buscar, ordenar, crear subcategorías, marcar favoritas y desactivar categorías en cualquier bóveda. En **Nuevo movimiento** puedes buscar por nombre y elegir entre favoritas y recientes. Al editar una categoría con un icono anterior, deja seleccionado **Actual** para conservarlo.
+
+**Importar predeterminadas** permite elegir solo las opciones que faltan. Empieza sin casillas marcadas. Las cuentas de ahorro e inversión aparecen en un grupo aparte. Pulsa **Añadir** para incorporar la selección o **Cancelar** para salir sin cambios. No necesitas importar nada para usar las herramientas.
 
 ## Movimientos en la 2.16
 
@@ -16,7 +22,7 @@ Abre **Crear nueva bóveda → Personalizar categorías** para elegir entre 8 in
 
 En **Presupuestos → Por categoría** puedes ordenar, marcar favoritas, desactivar y recuperar categorías. Para crear una subcategoría, elige una categoría principal del mismo tipo. En un movimiento, busca por el nombre de la categoría o de su grupo. Usa Bizum y Transferencias para pagos entre personas. Entre cuentas propias, utiliza **Cuentas → Transferencia**.
 
-Las bóvedas anteriores y la demo mantienen su configuración original. Para probar el catálogo nuevo sin sustituir la copia local activa, abre la aplicación en otro perfil del navegador.
+El asistente de configuración inicial solo aparece al crear una bóveda. Abrir una existente no añade categorías ni cuentas.
 
 ## Pasar del ordenador al iPad o al móvil
 

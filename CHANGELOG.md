@@ -152,6 +152,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Detección de posibles cuotas en extractos por cuenta, importe y fecha cercana. Conciliación opcional sin crear otro gasto.
 - Pruebas de 14 cuotas futuras en Chromium y WebKit. Compatibilidad de ida y vuelta con datos de la 2.15 sin anticipos.
 
+## 2.17 · Gestión de categorías para todas las bóvedas
+
+- Favoritas, recientes, búsqueda, subcategorías, ordenación y desactivación disponibles en archivos anteriores sin instalar el catálogo.
+- Importación selectiva con casillas inicialmente vacías. Las cuentas opcionales se eligen por separado.
+- Conservación del icono anterior al editar. Pruebas de cancelación, importación de una sola categoría, conservación de presupuestos y reapertura.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -179,3 +185,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.14 | `94e5154a7d163dea35a7218a1e288f8424517c47cc443068e099fd5cd5ae8a2f` |
 | 2.15 | `4604aaa9706a4edc730aaaec0ab3b66164e8b2184d56ce34e721ff39286c2d91` |
 | 2.16 | `687b7ea208385b910d3119a6f9bb4c1d309849d186a9ccdeb5ead718a11bdae2` |
+| 2.17 | `f00961c8684a95b3c5e891cf2ad290072619564e25f3717cc5e593fbbdce4d7a` |

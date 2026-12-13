@@ -19,7 +19,7 @@ jobs:
       - name: Compilación reproducible
         run: |
           node compilar.cjs
-          cmp Gestor_Financiero_2.16.html ../index.html
+          cmp Gestor_Financiero_2.17.html ../index.html
       - name: Cálculos, integridad y migraciones
         run: node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs plataforma.cjs
       - name: Preparar Chromium

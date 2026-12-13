@@ -3233,3 +3233,63 @@ dialog.studio.review214 {
     overflow: auto !important;
   }
 }
+
+#editor:has(#import217) {
+  width: min(460px, 94vw);
+  padding: 0;
+  overflow: hidden;
+}
+#import217 {
+  display: flex;
+  flex-direction: column;
+  max-height: min(84dvh, calc(100dvh - var(--safe-top) - 24px));
+  color: var(--ink);
+  font-size: 14px;
+}
+#import217 header,
+#import217 footer,
+#import217 > div {
+  padding: 16px 20px;
+}
+#import217 > div {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+}
+#import217 p {
+  margin: 6px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#import217 legend {
+  color: var(--action);
+  font-weight: 600;
+}
+#import217 fieldset + fieldset {
+  margin-top: 16px;
+}
+#import217 label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+}
+#import217 label i {
+  width: 18px;
+  color: var(--muted);
+}
+#import217 input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--action);
+}
+#import217 footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+#import217 button:disabled {
+  opacity: 0.5;
+}

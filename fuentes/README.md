@@ -1,4 +1,4 @@
-# Gestor Financiero 2.16
+# Gestor Financiero 2.17
 
 ## Movimientos en la 2.16
 
@@ -6,9 +6,9 @@
 
 Ejecuta `node cuotas.cjs` y `WEBKIT=1 node cuotas.cjs` para comprobar 14 cuotas futuras, confirmación, anticipo, reapertura, conciliación de extracto, deshacer y previsiones.
 
-## Catálogo de la 2.15
+## Catálogo en la 2.17
 
-Solo el flujo de creación instala el catálogo. La marca `plus.catalog215` conserva la ordenación y habilita los controles específicos de las nuevas bóvedas. Las subcategorías usan una referencia a la categoría principal. Las reservas se representan como cuentas de ahorro o inversión. Evita editar una bóveda nueva con versiones previas, que desconocen estas preferencias.
+Solo el flujo de creación instala el catálogo inicial. La preferencia `plus.catalog215` conserva la ordenación. Si falta, se usa el orden manual sin escribir la preferencia al abrir. Los controles funcionan con cualquier bóveda. La importación voluntaria comprueba el identificador y el nombre normalizado por tipo antes de añadir la selección. Las subcategorías usan una referencia a la categoría principal. Las reservas se representan como cuentas de ahorro o inversión. Evita editar una bóveda nueva con versiones previas, que desconocen estas preferencias.
 
 Ejecuta `node catalogo.cjs` o `WEBKIT=1 node catalogo.cjs` para comprobar una bóveda sin marca y el flujo de creación, personalización y reapertura de una nueva.
 
@@ -44,7 +44,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.16.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.17.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -177,7 +177,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.16.html ../index.html
+cmp Gestor_Financiero_2.17.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```

@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
     p.on('dialog', (d) => d.accept());
     p.setDefaultTimeout(7500);
     await p.route('https://localhost/**', (r) =>
-      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.16.html', contentType: 'text/html' }),
+      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.17.html', contentType: 'text/html' }),
     );
     await p.goto('https://localhost/');
     // Una bóveda sin la marca de creación conserva su catálogo y presupuesto personalizados.
@@ -35,6 +35,55 @@ const assert = require('node:assert/strict');
         );
       }),
     );
+    const snapshot = () =>
+      p.evaluate(() => JSON.stringify([app.db.categories, app.db.transactions, app.p.accounts]));
+    const original = await snapshot();
+    await p.evaluate(() => app.switchTab('categories'));
+    await p.click('#tools215 button');
+    assert.equal(await p.locator('#import217 input:checked').count(), 0);
+    assert.equal(await p.locator('#import217 [value=cat_vivienda]').count(), 0);
+    assert.ok(await p.isDisabled('#import217 [type=submit]'));
+    await p.check('#import217 [value=cat_viajes]');
+    await p.click('#import217 [type=button]');
+    assert.equal(await snapshot(), original);
+    await p.evaluate(() => app.editCategoryModal('cat_vivienda'));
+    assert.equal(await p.inputValue('#glyph215'), 'keep');
+    await p.click('#cat-form button[type=submit]');
+    await p.evaluate(() => app.saveQueue);
+    assert.equal(await snapshot(), original);
+    await p.click('[aria-label="Añadir a favoritas · Mi alquiler"]');
+    await p.evaluate(() => app.saveQueue);
+    await p.reload();
+    await p.click('#open-local-vault-btn');
+    await p.fill('#vault-password-input', 'Bóveda de prueba 215');
+    await p.click('#submit-entry');
+    await p.waitForSelector('#app-container:not(.hidden)');
+    assert.ok(
+      await p.evaluate(
+        () =>
+          !app.p.catalog215 && app.db.categories[1].star215 && app.db.categories[1].budget === 733.25,
+      ),
+    );
+    await p.evaluate(() => app.openTransactionModal());
+    assert.ok(await p.isVisible('.pick215 input'));
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => app.switchTab('categories'));
+    await p.click('#tools215 button');
+    await p.check('#import217 [value=cat_facturas]');
+    await p.click('#import217 [type=submit]');
+    await p.evaluate(() => app.saveQueue);
+    assert.deepEqual(
+      await p.evaluate(() => [
+        app.db.categories.length,
+        app.p.accounts.length,
+        app.db.categories.at(-1).name,
+        app.db.transactions.length,
+      ]),
+      [8, 1, 'Facturas', 105],
+    );
+    await p.click('#tools215 button');
+    assert.equal(await p.locator('#import217 [value=cat_facturas]').count(), 0);
+    await p.keyboard.press('Escape');
     await p.evaluate(() => localStorage.removeItem(Sync.key));
     await p.reload();
     const shot = async (label) => {
@@ -69,6 +118,8 @@ const assert = require('node:assert/strict');
     await p.evaluate(() => app.switchTab('categories'));
     await shot('grid');
     await p.click('#tools215 button');
+    await p.check('#import217 [value=cat_viajes]');
+    await p.click('#import217 [type=submit]');
     await wait();
     assert.deepEqual(
       await p.evaluate(() =>

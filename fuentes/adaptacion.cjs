@@ -13,7 +13,7 @@ const engine = process.env.WEBKIT ? webkit : chromium;
   });
   p.setDefaultTimeout(4000);
   await p.route('https://localhost/**', (r) =>
-    r.fulfill({ path: __dirname + '/Gestor_Financiero_2.16.html', contentType: 'text/html' }),
+    r.fulfill({ path: __dirname + '/Gestor_Financiero_2.17.html', contentType: 'text/html' }),
   );
   await p.goto('https://localhost/');
   await p.getByText('Explorar demo').click();
