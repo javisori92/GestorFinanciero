@@ -1,6 +1,10 @@
-# Gestor Financiero 2.12
+# Gestor Financiero 2.13
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Versión 2.13
+
+El gestor sigue funcionando desde un único HTML. Puedes abrir tu archivo .vault de la 2.12 sin convertirlo. El cambio principal es interno. Se ha separado la coordinación del guardado de las funciones del navegador para facilitar futuras versiones de escritorio y móvil.
 
 ## Navegación en la 2.12
 

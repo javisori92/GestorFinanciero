@@ -4,30 +4,7 @@ class RecentVaults {
     return safeStorageGet('gf.showRecent') === '1';
   }
   static async run(mode, fn) {
-    const db = await new Promise((ok, no) => {
-      const r = indexedDB.open('gf-recent-23', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'key' });
-      r.onsuccess = () => ok(r.result);
-      r.onerror = no;
-    });
-    return new Promise((ok, no) => {
-      const tx = db.transaction('files', mode);
-      let q;
-      tx.oncomplete = () => {
-        db.close();
-        ok(q?.result);
-      };
-      tx.onabort = () => {
-        db.close();
-        no(tx.error);
-      };
-      try {
-        q = fn(tx.objectStore('files'));
-      } catch (e) {
-        tx.abort();
-        no(e);
-      }
-    });
+    return BrowserPlatform.transaction('recent', mode, fn);
   }
   static async list() {
     if (!this.enabled()) return [];
@@ -40,7 +17,7 @@ class RecentVaults {
         items = await this.list();
       let key = uid();
       for (const it of items)
-        if (await h.isSameEntry(it.handle)) {
+        if (await BrowserPlatform.same(h, it.handle)) {
           key = it.key;
           break;
         }
@@ -97,7 +74,7 @@ class Access {
     this.a = a;
   }
   get native() {
-    return window.isSecureContext && 'showOpenFilePicker' in window;
+    return BrowserPlatform.canOpen;
   }
   screen(html, focus) {
     const root = $('entry');
@@ -170,8 +147,8 @@ class Access {
   async recent(i) {
     const h = this.items[i].handle;
     try {
-      if ((await h.requestPermission({ mode: 'read' })) !== 'granted') throw Error();
-      await this.select(await h.getFile(), h);
+      if ((await BrowserPlatform.permission(h, 'read')) !== 'granted') throw Error();
+      await this.select(await BrowserPlatform.file(h), h);
     } catch {
       this.error('No hay acceso al archivo. Vuelve a seleccionarlo con «Abrir archivo».');
     }
@@ -193,28 +170,14 @@ class Access {
       if (this.native && !forceInput) {
         let handle;
         try {
-          [handle] = await window.showOpenFilePicker({
-            multiple: false,
-            types: [
-              {
-                description: 'Bóveda cifrada',
-                accept: { 'application/json': ['.vault', '.enc', '.json'] },
-              },
-            ],
-          });
+          [handle] = await BrowserPlatform.open();
         } catch (e) {
           if (e.name === 'AbortError') return;
           return this.choose(switching, true);
         }
-        await this.select(await handle.getFile(), handle, switching, token);
+        await this.select(await BrowserPlatform.file(handle), handle, switching, token);
       } else {
-        const input = document.createElement('input');
-        input.type = 'file';
-        // En iOS, filtrar extensiones personalizadas puede desactivar archivos válidos.
-        input.onchange = () => {
-          if (input.files[0]) this.select(input.files[0], null, switching, token).catch(fail);
-        };
-        input.click();
+        BrowserPlatform.choose((file) => this.select(file, null, switching, token).catch(fail));
       }
     } catch (e) {
       fail(e);
@@ -238,7 +201,7 @@ class Access {
     const source = { raw, handle, name: file.name, token, kind: 'file' };
     if (switching) {
       if (!this.a.isVaultUnlocked() || this.a !== app) return;
-      if (handle && this.a.fileHandle && (await handle.isSameEntry(this.a.fileHandle))) {
+      if (handle && this.a.fileHandle && (await BrowserPlatform.same(handle, this.a.fileHandle))) {
         this.a.showToast('Ya tienes abierta esta bóveda.', 'info');
         return;
       }
@@ -448,18 +411,15 @@ class Access {
         )
       )
         return;
-      if (create && window.isSecureContext && window.showSaveFilePicker) {
+      if (create && BrowserPlatform.canSave) {
         try {
-          handle = await window.showSaveFilePicker({
-            suggestedName: x.name,
-            types: [{ description: 'Bóveda cifrada', accept: { 'application/json': ['.vault'] } }],
-          });
+          handle = await BrowserPlatform.save(x.name);
         } catch (e) {
           if (e.name === 'AbortError') return;
           if (e.name !== 'SecurityError') throw e;
         }
         if (handle) {
-          const file = await handle.getFile();
+          const file = await BrowserPlatform.file(handle);
           if (file.size) throw Error('Para crear la bóveda, elige un nombre de archivo nuevo.');
           hash = await Sync.hash('');
           x.name = handle.name;
@@ -468,7 +428,7 @@ class Access {
       if (!create && !resume && handle) {
         if (!$('link-vault').checked) handle = null;
         else {
-          if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted')
+          if ((await BrowserPlatform.permission(handle, 'readwrite')) !== 'granted')
             throw Error(
               'No hay permiso de escritura. Desmarca la opción de guardar en el archivo para abrir una copia.',
             );

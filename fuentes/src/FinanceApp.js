@@ -39,7 +39,7 @@ class FinanceApp extends FinanceCore {
     this.outlook = new OutlookUI(this);
     this.planning = new PlanningUI(this);
     this.decide = new DecisionUI(this);
-    const hasFSAPI = window.isSecureContext && 'showOpenFilePicker' in window;
+    const hasFSAPI = BrowserPlatform.canOpen;
     document.getElementById('settings-fs-status').innerText = hasFSAPI
       ? 'Lectura y escritura de archivos compatibles'
       : 'Importación y exportación mediante archivos';
@@ -394,17 +394,13 @@ class FinanceApp extends FinanceCore {
       return;
     }
     try {
-      if (this.sync.conflict || !window.isSecureContext || !window.showSaveFilePicker)
-        return this.exportBranch();
-      const handle = await window.showSaveFilePicker({
-        suggestedName: 'finanzas_vault.vault',
-        types: [{ description: 'Bóveda cifrada', accept: { 'application/json': ['.vault'] } }],
-      });
-      const same = this.fileHandle && (await handle.isSameEntry(this.fileHandle));
+      if (this.sync.conflict || !BrowserPlatform.canSave) return this.exportBranch();
+      const handle = await BrowserPlatform.save('finanzas_vault.vault');
+      const same = this.fileHandle && (await BrowserPlatform.same(handle, this.fileHandle));
       const original = same ? this.sync.file : await Sync.fileHash(handle);
       if (
         !same &&
-        (await handle.getFile()).size > 0 &&
+        (await BrowserPlatform.file(handle)).size > 0 &&
         !confirm('El destino ya contiene datos. ¿Reemplazar ese archivo por esta bóveda?')
       )
         return;
@@ -433,13 +429,7 @@ class FinanceApp extends FinanceCore {
   }
 
   downloadStringAsFile(str, filename) {
-    const blob = new Blob([str], { type: 'application/octet-stream' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return BrowserPlatform.download(str, filename);
   }
 
   exportDecryptedJSON() {
@@ -4654,23 +4644,6 @@ function formatDateDisplay(value) {
   const text = String(value ?? '');
   const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : text;
-}
-
-function safeStorageGet(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch (e) {
-    return null;
-  }
-}
-
-function safeStorageSet(key, value) {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch (e) {
-    return false;
-  }
 }
 
 // Initialize App on Window Load

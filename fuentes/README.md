@@ -1,4 +1,17 @@
-# Gestor Financiero 2.12
+# Gestor Financiero 2.13
+
+## Adaptadores de almacenamiento en la 2.13
+
+El HTML carga `src/Sync.js` y después `src/BrowserPlatform.js`. Este último crea la clase compartida mediante `createSync(io)` y reúne permisos, selectores, descargas y transacciones de IndexedDB. El historial y los recientes siguen utilizando almacenes web. El núcleo de sincronización usa Web Crypto y TextEncoder, sin DOM.
+
+Para implementar otro destino, pasa a `createSync` un adaptador con estas operaciones.
+
+- `get(key)` y `set(key, value)` son síncronas. La primera devuelve null si no hay valor y la segunda indica el éxito con un booleano.
+- `read(key)`, `put(key, value)` y `remove(key)` trabajan con promesas para las copias grandes.
+- `exclusive(task)` devuelve la promesa de la operación y serializa las escrituras. En navegador se utiliza Web Locks cuando está disponible.
+- `file(handle)` proporciona un objeto con text(). `begin(handle)` abre una escritura provisional con write, close y abort. El contenido debe permanecer sin cambios hasta close.
+
+Ejecuta `node --test plataforma.cjs` para comprobar el contrato sin navegador. El adaptador de `memoria.cjs` es volátil y solo se usa en Node para pruebas. No se incluye en el HTML.
 
 ## Interfaz adaptable
 
@@ -13,7 +26,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.12.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.13.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -146,7 +159,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.12.html ../index.html
+cmp Gestor_Financiero_2.13.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```

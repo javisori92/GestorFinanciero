@@ -1,15 +1,7 @@
 class Versions {
   static async run(mode, fn) {
-    const db = await new Promise((ok, no) => {
-      const r = indexedDB.open('gf-versions', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('v', { keyPath: 'key' });
-      r.onsuccess = () => ok(r.result);
-      r.onerror = no;
-    });
-    return new Promise((ok, no) => {
-      const tx = db.transaction('v', mode),
-        store = tx.objectStore('v'),
-        req = store.getAllKeys();
+    return BrowserPlatform.transaction('history', mode, (store) => {
+      const req = store.getAllKeys();
       let result;
       req.onsuccess = () => {
         result = fn(
@@ -17,13 +9,10 @@ class Versions {
           req.result.map((key) => ({ key })),
         );
       };
-      tx.oncomplete = () => {
-        db.close();
-        ok(result?.result);
-      };
-      tx.onabort = () => {
-        db.close();
-        no(tx.error);
+      return {
+        get result() {
+          return result?.result;
+        },
       };
     });
   }

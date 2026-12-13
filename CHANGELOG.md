@@ -114,6 +114,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Comparativa de compras con importes alineados por concepto y encabezados fijos.
 - Pruebas de interfaz en Chromium y WebKit. Se mantiene el selector de archivos de Safari y el formato de bóveda de la 2.11.1.
 
+## 2.13 · Separación del guardado y la plataforma
+
+- Coordinación de escrituras, detección de conflictos y copias grandes reutilizables sin DOM.
+- Adaptador web común para permisos, archivos y almacenamiento. Se conservan las claves, las bases de datos, el formato cifrado y el selector de Safari.
+- Adaptador de pruebas en memoria y seis pruebas de concurrencia, fallos y recuperación en Node.
+- Compatibilidad de ida y vuelta con la 2.12 comprobada con datos ficticios.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -135,3 +142,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.11 | `fb0b861e950ffc4e9a4edbf19a449ecd50f240d687762c8548045f45a5344a4e` |
 | 2.11.1 | `525115c18a0cd5ebc5a58249ac99118d50a0e28e9099af76b1ce20ed36680b2e` |
 | 2.12 | `880a679de2a8ddaca3b2a9086179330434ebd4ae9a9c469603dd51fccdeca8eb` |
+| 2.13 | `585b416f26af3b9cb542eb179c0e3b67168fce2cda64cfd4f2da27d213212ee9` |
