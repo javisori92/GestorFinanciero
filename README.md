@@ -1,6 +1,10 @@
-# Gestor Financiero 2.10.2
+# Gestor Financiero 2.11
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Guardado y copias en la 2.11
+
+Las ediciones rápidas se agrupan si hay una escritura pendiente compatible. La aplicación conserva hasta doce instantáneas cifradas y lee las copias anteriores. Las nuevas instantáneas compactas del navegador requieren la versión 2.11 o posterior. Para trasladar tus datos a otro equipo o abrirlos en la 2.10.2, descarga el archivo .vault desde **Mi bóveda → Copias y papelera**.
 
 ## Agrupar movimientos al importar en la 2.10.2
 

@@ -26,14 +26,62 @@ class CryptoVaultEngine {
     }
   }
 
+  // Genera exactamente el mismo JSON decimal, sin una cadena por cada byte.
+  static envelope(prefix, bytes) {
+    const block = new Uint8Array(262144),
+      decoder = new TextDecoder(),
+      parts = [prefix];
+    let pos = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      if (pos > block.length - 4) {
+        parts.push(decoder.decode(block.subarray(0, pos)));
+        pos = 0;
+      }
+      const v = bytes[i];
+      if (i) block[pos++] = 44;
+      if (v >= 100) block[pos++] = 48 + Math.floor(v / 100);
+      if (v >= 10) block[pos++] = 48 + (Math.floor(v / 10) % 10);
+      block[pos++] = 48 + (v % 10);
+    }
+    parts.push(decoder.decode(block.subarray(0, pos)), ']}');
+    return parts.join('');
+  }
+  // Solo compactamos listas canónicas. El resto sigue la ruta JSON original.
+  static compact(text) {
+    const marker = ',"ciphertext":[';
+    if (typeof text !== 'string' || !text.endsWith(']}')) return null;
+    const start = text.indexOf(marker);
+    if (start < 0 || start > 4096) return null;
+    const first = start + marker.length,
+      end = text.length - 2;
+    const bytes = new Uint8Array(Math.ceil((end - first) / 2));
+    let count = 0;
+    for (let i = first; i < end;) {
+      const offset = i;
+      let value = text.charCodeAt(i++) - 48;
+      if (value < 0 || value > 9) return null;
+      while (i < end && text.charCodeAt(i) !== 44) {
+        const digit = text.charCodeAt(i++) - 48;
+        if (!value || digit < 0 || digit > 9 || i - offset > 3) return null;
+        value = value * 10 + digit;
+      }
+      if (value > 255 || i === end - 1) return null;
+      bytes[count++] = value;
+      i++;
+    }
+    return { prefix: text.slice(0, first), bytes: bytes.slice(0, count) };
+  }
   static async encrypt(dataObj, password, options = {}) {
+    return this.encryptJSON(JSON.stringify(dataObj), password, options);
+  }
+  static async encryptJSON(json, password, options = {}) {
     const iterations = options.iterations || this.ITERATIONS;
     const salt = options.salt
       ? new Uint8Array(options.salt)
       : crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const key = options.key || (await this.deriveKey(password, salt, iterations));
-    const plaintext = new TextEncoder().encode(JSON.stringify(dataObj));
+    const plaintext = new TextEncoder().encode(json);
     try {
       const encryptedBuffer = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
       // Evita una matriz JS de millones de números al exportar una bóveda grande.
@@ -44,10 +92,7 @@ class CryptoVaultEngine {
         salt: Array.from(salt),
         iv: Array.from(iv),
       });
-      const bytes = new Uint8Array(encryptedBuffer),
-        chunks = [];
-      for (let i = 0; i < bytes.length; i += 65536) chunks.push(bytes.subarray(i, i + 65536).join(','));
-      return header.slice(0, -1) + ',"ciphertext":[' + chunks.join(',') + ']}';
+      return this.envelope(header.slice(0, -1) + ',"ciphertext":[', new Uint8Array(encryptedBuffer));
     } finally {
       plaintext.fill(0);
     }
@@ -56,7 +101,9 @@ class CryptoVaultEngine {
   static async decrypt(encryptedPayloadStr, password) {
     let decryptedBuffer = null;
     try {
-      const payload = JSON.parse(encryptedPayloadStr);
+      const packed = this.compact(encryptedPayloadStr);
+      const payload = JSON.parse(packed ? packed.prefix + ']}' : encryptedPayloadStr);
+      if (packed) payload.ciphertext = packed.bytes;
       const ciphertextSource = payload && (payload.ciphertext || payload.data);
       if (
         !payload ||
@@ -66,7 +113,7 @@ class CryptoVaultEngine {
         (payload.kdf != null && payload.kdf !== 'PBKDF2-HMAC-SHA-256') ||
         !Array.isArray(payload.salt) ||
         !Array.isArray(payload.iv) ||
-        !Array.isArray(ciphertextSource)
+        (!packed && !Array.isArray(ciphertextSource))
       ) {
         throw new Error('Formato de archivo cifrado inválido');
       }
@@ -78,7 +125,7 @@ class CryptoVaultEngine {
         ciphertextSource.length < 16 ||
         !validBytes(payload.salt) ||
         !validBytes(payload.iv) ||
-        !validBytes(ciphertextSource)
+        (!packed && !validBytes(ciphertextSource))
       ) {
         throw new Error('El archivo cifrado está incompleto o tiene un formato inválido');
       }
@@ -93,7 +140,7 @@ class CryptoVaultEngine {
       decryptedBuffer = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv },
         key,
-        new Uint8Array(ciphertextSource),
+        packed ? ciphertextSource : new Uint8Array(ciphertextSource),
       );
       const plaintext = new TextDecoder().decode(decryptedBuffer);
       return JSON.parse(plaintext);

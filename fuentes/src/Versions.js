@@ -34,7 +34,15 @@ class Versions {
     });
     return rows;
   }
-  static get(key) {
-    return this.run('readonly', (s) => s.get(key));
+  static async get(key) {
+    const row = await this.run('readonly', (s) => s.get(key));
+    if (!row) return row;
+    const data = row.bytes ? CryptoVaultEngine.envelope(row.prefix, row.bytes) : row.data;
+    if (
+      typeof data !== 'string' ||
+      ((row.bytes || row.digest != null) && (await Sync.hash(data)) !== row.digest)
+    )
+      throw Error('La huella de esta copia ha cambiado.');
+    return { key: row.key, data, digest: row.digest };
   }
 }

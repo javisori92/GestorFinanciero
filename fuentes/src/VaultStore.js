@@ -6,11 +6,12 @@ class VaultStore {
     const old = payload || (await Sync.read());
     if (!old || this.ctx.demo) return;
     try {
+      const payloadData = CryptoVaultEngine.compact(old) || { data: old };
       const digest = await Sync.hash(old);
       const key = await Versions.run('readwrite', (s, a) => {
         let k = Math.max(Date.now(), (a.at(-1)?.key || 0) + 1);
 
-        const saved = s.put({ key: k, data: old, digest });
+        const saved = s.put({ key: k, ...payloadData, digest });
         for (const v of a.slice(0, Math.max(0, a.length - 11))) s.delete(v.key);
         return saved;
       });
@@ -20,14 +21,15 @@ class VaultStore {
       this.ctx.archiveFail = true;
     }
   }
-  async persist(options = {}) {
+  // Devuelve la promesa de la cola directamente para actualizar dirty antes del cierre.
+  persist(options = {}) {
     if (!this.isVaultUnlocked()) {
       this.ctx.showToast('La bóveda está bloqueada o no tiene una clave activa.', 'error');
       return false;
     }
     let snapshot;
     try {
-      snapshot = JSON.parse(JSON.stringify(this.ctx.db));
+      snapshot = JSON.stringify(this.ctx.db);
     } catch {
       this.ctx.showToast('No se pudieron preparar los datos para guardar.', 'error');
       return false;
@@ -36,14 +38,41 @@ class VaultStore {
     const activeKey = this.ctx.cryptoKey,
       activeSalt = this.ctx.vaultSalt,
       handle = this.ctx.fileHandle;
+    // Solo se reemplaza una escritura aún sin iniciar con el mismo destino y clave.
+    const queued = this.pending;
+    if (
+      queued &&
+      queued.key === activeKey &&
+      queued.salt === activeSalt &&
+      queued.handle === handle &&
+      queued.db === this.ctx.db &&
+      queued.skip === !!options.skipFile
+    ) {
+      queued.json = snapshot;
+      queued.silent = queued.silent && !!options.silent;
+      return queued.done;
+    }
+    const job = (this.pending = {
+      key: activeKey,
+      salt: activeSalt,
+      handle,
+      db: this.ctx.db,
+      skip: !!options.skipFile,
+      json: snapshot,
+      silent: !!options.silent,
+    });
     const task = async () => {
+      if (this.pending === job) this.pending = null;
+
       let encryptedStr;
       try {
-        encryptedStr = await CryptoVaultEngine.encrypt(snapshot, null, {
+        const encryption = CryptoVaultEngine.encryptJSON(job.json, null, {
           key: activeKey,
           salt: activeSalt,
           iterations: CryptoVaultEngine.ITERATIONS,
         });
+        job.json = null;
+        encryptedStr = await encryption;
       } catch (e) {
         this.ctx.showToast('Error al cifrar la bóveda: ' + e.message, 'error');
         return false;
@@ -87,7 +116,7 @@ class VaultStore {
         return true;
       }
       this.ctx.updateStorageStatus();
-      if (!options.silent)
+      if (!job.silent)
         this.ctx.showToast(
           this.ctx.fileHandle && !options.skipFile
             ? 'Guardado en archivo y copia local cifrada.'
@@ -96,7 +125,7 @@ class VaultStore {
         );
       return true;
     };
-    this.ctx.saveQueue = this.ctx.saveQueue.then(task, task);
+    job.done = this.ctx.saveQueue = this.ctx.saveQueue.then(task, task);
     return this.ctx.saveQueue;
   }
   async saveData(options = {}) {

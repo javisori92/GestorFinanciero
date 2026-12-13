@@ -61,3 +61,14 @@ test('Una copia autenticada con versión futura o identificadores duplicados se 
     /incompatible/,
   );
 });
+test('La representación compacta reconstruye los 256 valores y conserva los límites de bloque', () => {
+  const bytes = Uint8Array.from({ length: 180000 }, (_, i) => i % 256);
+  const prefix = '{"version":2,"ciphertext":[';
+  const raw = prefix + bytes.join(',') + ']}';
+  const packed = CryptoVaultEngine.compact(raw);
+  assert.deepEqual(packed.bytes, bytes);
+  assert.equal(CryptoVaultEngine.envelope(packed.prefix, packed.bytes), raw);
+  for (const bad of ['00', '-1', '256', '1.2', '1,,2', '3,', ' 1', '0e3']) {
+    assert.equal(CryptoVaultEngine.compact(prefix + bad + ']}'), null);
+  }
+});

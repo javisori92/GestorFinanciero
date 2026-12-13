@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
   page.on('pageerror', (e) => {
     throw e;
   });
-  await page.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.10.2.html')).href);
+  await page.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.11.html')).href);
   await page.evaluate(() => app.loadDemoData());
   for (const n of [10000, 50000, 100000]) {
     const result = await page.evaluate(async (n) => {

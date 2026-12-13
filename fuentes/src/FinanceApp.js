@@ -5608,7 +5608,7 @@ Object.assign(FinanceApp.prototype, {
       box(
         'Versiones anteriores',
         note(
-          'Hasta 12 instantáneas cifradas de este navegador, incluidas otras bóvedas y versiones con contraseñas anteriores. Verifica una versión para consultar su contenido antes de restaurarla.',
+          'Hasta 12 instantáneas cifradas de este navegador, incluidas otras bóvedas y versiones con contraseñas anteriores. Las nuevas copias compactas requieren la versión 2.11 o posterior. Descarga un .vault para abrirlo en otro equipo.',
         ) + '<div id="archives">Consultando…</div>',
         btn('Borrar historial', 'clearArchives()'),
       ) +
@@ -5697,8 +5697,13 @@ Object.assign(FinanceApp.prototype, {
     await this.listVersions();
   },
   async recover(k) {
-    let v = await Versions.get(k);
-    if (v) this.downloadStringAsFile(v.data, 'Copia_' + k + '.vault');
+    try {
+      const v = await Versions.get(k);
+      if (!v) throw Error();
+      this.downloadStringAsFile(v.data, 'Copia_' + k + '.vault');
+    } catch {
+      this.showToast('No se pudo verificar o recuperar la copia. Prueba con otra versión.', 'error');
+    }
   },
   async clearArchives() {
     if (!this.demo && confirm('¿Borrar todas las versiones locales anteriores de este navegador?')) {

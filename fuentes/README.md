@@ -1,4 +1,4 @@
-# Gestor Financiero 2.10.2
+# Gestor Financiero 2.11
 
 ## Preparar el HTML
 
@@ -9,7 +9,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.10.2.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.11.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -142,7 +142,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.10.2.html ../index.html
+cmp Gestor_Financiero_2.11.html ../index.html
 node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```
@@ -158,3 +158,30 @@ Tras compilar, ejecuta recuperar.cjs y graficos.cjs con Playwright. Las pruebas 
 ## Versión 2.10.2
 
 La vista previa aplica categorías por concepto original completo y tipo, y permite renombrar por concepto original. Se guarda el original en el movimiento y la regla en la bóveda cifrada, con historial de deshacer y rehacer. El CSV, TSV y Excel comparten el mismo flujo; no hay lector de extractos PDF.
+
+## Versión 2.11
+
+La cola conserva la escritura en curso y sustituye las pendientes compatibles por la revisión más reciente. Solo combina trabajos con la misma base, clave, sal, archivo y política de escritura. Cada edición mantiene su registro de deshacer. El texto se serializa una vez y el cifrado se sigue realizando con AES-GCM.
+
+Las nuevas instantáneas de IndexedDB guardan por separado la cabecera y los bytes cifrados de la lista decimal canónica. Al recuperar se reconstruye el JSON original y se comprueba su huella. Los registros antiguos y los formatos no canónicos mantienen la ruta de lectura anterior. No se convierte el historial existente en bloque. Las descargas conservan el formato habitual.
+
+Con Chromium y Playwright, guardado.cjs prueba la cola, el cierre y la lectura de instantáneas. medicion.cjs crea un contexto temporal con datos ficticios. Elimina las instantáneas de ese contexto antes de cada medición. La variable HTML permite elegir una compilación anterior. N selecciona el número de movimientos y TRIALS el número de repeticiones. Para aislar la cuota del navegador, usa un proceso nuevo por muestra.
+
+```sh
+N=100000 TRIALS=1 node medicion.cjs
+```
+
+save y verify se expresan en milisegundos. bytes mide el contenido de una instantánea, sin metadatos ni compresión del almacenamiento. peakMB es el máximo muestreado de memoria de JavaScript y almacenamiento asociado informado por Chromium durante el guardado y la comprobación. No mide la memoria total del proceso.
+
+### Referencia con 100.000 movimientos
+
+Mediana de tres ejecuciones alternas por versión en Chromium 133, proceso nuevo por muestra, sin adjuntos. Se modificó un importe después de preparar la base y se comprobó la lectura posterior.
+
+| Medición | 2.10.2 | 2.11 |
+|---|---:|---:|
+| Guardado local | 1.115 ms | 895 ms |
+| Verificación | 904 ms | 692 ms |
+| Memoria muestreada, mediana de máximos | 268 MB | 174 MB |
+| Contenido de una instantánea | 52,52 MB | 14,71 MB |
+
+La comparación usa procesos aislados porque un ensayo acumulativo anterior con 2.10.1 no completó la tercera escritura de 100.000 movimientos. No se determinó la causa. Los tiempos dependen del equipo, navegador y volumen de datos.

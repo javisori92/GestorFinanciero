@@ -95,6 +95,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Renombra conceptos coincidentes, con confirmación de los cambios en el historial y memoria de nombres en la bóveda cifrada.
 - Mantiene la detección de duplicados por concepto original y la posibilidad de deshacer el lote completo.
 
+## 2.11 · Rendimiento y espacio de recuperación
+
+- Una serialización por solicitud, agrupación de escrituras pendientes compatibles y cierre tras guardar la última edición.
+- Instantáneas binarias cifradas en el historial del navegador y reconstrucción del archivo .vault con comprobación de huella.
+- Pruebas de cola, conservación de datos e integridad y medición reproducible con historiales sintéticos.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -112,3 +118,5 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.9 | `9216de3e2f64ea1f9eb1808c5badc92bc96f96e4971748b6764853aa836253f7` |
 | 2.10 | `a61c3e62a22ec4a43a9050607c0b4575339dc8a8a5c7978533846e37ee103d55` |
 | 2.10.1 | `88296850643217bc2f3cf866411c95b5f281ce1bfb192da4b71ce34a21bfc187` |
+| 2.10.2 | `282c683919b3a467e18f68a1dad2ac8747f41442091779142a09c1cea6134d57` |
+| 2.11 | `fb0b861e950ffc4e9a4edbf19a449ecd50f240d687762c8548045f45a5344a4e` |
