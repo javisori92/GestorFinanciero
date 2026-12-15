@@ -47,20 +47,13 @@ class MovementViews {
       new Option('Todos los estados', ''),
       ...MovementViews.states[m].map((s) => new Option(s, s, false, s === old)),
     );
-    const rows = a
-      .getAllTransactions()
-      .filter((t) =>
-        m === 0 ? a.done(t, day) : m === 1 ? t.date <= day && !a.done(t, day) : t.date > day,
-      );
-    if (m === 0) return rows;
-    const belongs = (d) => (m === 1 ? d <= day : d > day);
-    const policy = Planning.serviceContext(a);
+    const index = a.ledgerEngine.index();
+    if (m === 0) return index.entries;
+    const rows = [];
     for (const t of a.planned()) {
-      if (!t.estimate || !belongs(t.date)) continue;
-      if (t.type === 'expense' && policy.managed.has(Planning.recurrenceKey(a, t))) continue;
-      rows.push({ ...t, preview216: 'Previsión recurrente' });
+      if ((m === 1) !== t.date <= day) continue;
+      rows.push(t.estimate && !t.renewal218 ? { ...t, preview216: 'Previsión recurrente' } : t);
     }
-    rows.push(...Planning.renovations(a, day, policy).filter((t) => belongs(t.date)));
     return rows;
   }
   action(tr, t) {

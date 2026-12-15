@@ -5,11 +5,14 @@ const assert = require('node:assert/strict');
 (async () => {
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     page = await b.newPage();
+  const session = await page.context().newCDPSession(page);
   console.log('Chromium', b.version());
   page.on('pageerror', (e) => {
     throw e;
   });
-  await page.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.18.html')).href);
+  await page.goto(
+    pathToFileURL(path.resolve(__dirname, process.env.HTML || 'Gestor_Financiero_2.19.html')).href,
+  );
   await page.evaluate(() => app.loadDemoData());
   for (const n of [10000, 50000, 100000]) {
     const result = await page.evaluate(async (n) => {
@@ -50,11 +53,22 @@ const assert = require('node:assert/strict');
         app.switchTab('home');
         void document.body.offsetHeight;
       });
+      app.selectedMonth = dates[0].slice(0, 7);
+      timed('calendar', () => {
+        app.switchTab('calendar');
+        void document.body.offsetHeight;
+      });
       $('tx-filter-period').value = 'all';
       timed('list', () => {
         app.switchTab('transactions');
         void document.body.offsetHeight;
       });
+      timed('search', () => {
+        $('tx-search-input').value = 'operación 15';
+        app.renderTransactionsTable();
+      });
+      $('tx-search-input').value = '';
+      app.renderTransactionsTable();
       const rows = $('transactions-full-tbody').children.length;
       const start = t0();
       const raw = await CryptoVaultEngine.encrypt(db, null, { key: app.cryptoKey, salt: app.vaultSalt });
@@ -62,6 +76,8 @@ const assert = require('node:assert/strict');
         mb = +(raw.length / 1e6).toFixed(2);
       return { n, ...times, encrypt, mb, rows, balance: app.totalCash() };
     }, n);
+    await session.send('HeapProfiler.collectGarbage');
+    result.heapMB = +((await session.send('Runtime.getHeapUsage')).usedSize / 1e6).toFixed(1);
     console.log(JSON.stringify(result));
     assert.equal(result.rows, 100);
     assert.equal(result.balance, n * 100);

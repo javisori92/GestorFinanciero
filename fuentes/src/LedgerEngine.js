@@ -55,7 +55,7 @@ class LedgerEngine {
     return this.ctx.p.accounts.find((a) => a.id === this.accountId(t))?.name || 'Principal';
   }
   done(t, day = this.ctx.localDateInputValue()) {
-    if (t.date > day) return false;
+    if (t.estimate || t.preview216 || t.date > day) return false;
     return t.loanId && t.installment > 0
       ? (this.ctx.db.plus?.paid[t.id] ?? this.ctx.db.plus?.auto !== false)
       : !this.ctx.db.plus?.pending[t.id];

@@ -2,13 +2,11 @@ class ForecastEngine {
   constructor(context) {
     this.ctx = context;
   }
-  getRecurringSeries(refDate = new Date(), { includeFuture = false, includeLoans = true } = {}) {
+  getRecurringSeries(refDate = new Date(), { includeLoans = true } = {}) {
     const refKey = this.ctx.monthKeyFromDate(refDate);
     const [refYear, refMonth] = refKey.split('-').map(Number);
     const refIndex = refYear * 12 + refMonth;
-    const cutoff = includeFuture
-      ? this.ctx.localDateInputValue(new Date(refYear, refMonth, 0))
-      : this.ctx.localDateInputValue(new Date(refYear, refMonth, 0));
+    const cutoff = this.ctx.localDateInputValue(new Date(refYear, refMonth, 0));
     const groups = new Map();
     this.ctx.db.transactions.forEach((tx) => {
       if (!this.isRecurringTx(tx) || !isValidISODate(tx.date) || tx.date > cutoff) return;
@@ -51,8 +49,9 @@ class ForecastEngine {
   getRecurringSummary(refDate = new Date()) {
     const policy = Planning.serviceContext(this.ctx);
     const date = this.ctx.localDateInputValue(refDate);
-    const series = this.getRecurringSeries(refDate)
-      .filter(({tx}) => !Planning.blocksForecast(this.ctx, policy, tx, date));
+    const series = this.getRecurringSeries(refDate).filter(
+      ({ tx }) => !Planning.blocksForecast(this.ctx, policy, tx, date),
+    );
     const sumBy = (type) =>
       Money.total(
         series.filter((item) => item.type === type),
@@ -73,13 +72,13 @@ class ForecastEngine {
       prorated: { income: proratedOf('income'), expense: proratedOf('expense') },
     };
   }
-  getRecurringDue(today = new Date(), horizonDays = 45) {
+  getRecurringDue(today = new Date(), horizonDays = 45, policy = Planning.serviceContext(this.ctx)) {
     const todayISO = this.ctx.localDateInputValue(today);
     const horizonISO = this.ctx.localDateInputValue(
       new Date(today.getFullYear(), today.getMonth(), today.getDate() + horizonDays),
     );
     const currentIndex = today.getFullYear() * 12 + today.getMonth();
-    const dueItems = [], policy = Planning.serviceContext(this.ctx);
+    const dueItems = [];
     const keyOf = (tx, key) =>
       JSON.stringify([
         key,
@@ -94,7 +93,7 @@ class ForecastEngine {
         .filter((t) => this.isRecurringTx(t))
         .map((t) => keyOf(t, t.date.slice(0, 7))),
     );
-    this.getRecurringSeries(today, { includeFuture: true, includeLoans: false }).forEach((item) => {
+    this.getRecurringSeries(today, { includeLoans: false }).forEach((item) => {
       const [lastYear, lastMonth, lastDay] = item.lastDate.split('-').map(Number);
       const lastIndex = lastYear * 12 + (lastMonth - 1);
       let due;
@@ -111,6 +110,7 @@ class ForecastEngine {
         due = this.ctx.addMonthsClamped(item.lastDate, 12);
       }
       let dueISO = this.ctx.localDateInputValue(due);
+      const firstDue = dueISO;
       let first = true;
       let guard = 0;
       while (dueISO <= horizonISO && guard++ < 6) {
@@ -118,8 +118,7 @@ class ForecastEngine {
         if (!scheduled.has(keyOf(item.tx, dueISO.slice(0, 7))))
           dueItems.push({ ...item, dueISO, overdue: first && dueISO < todayISO });
         if (item.recurrence !== 'monthly') break;
-        due = this.ctx.addMonthsClamped(dueISO, 1);
-        dueISO = this.ctx.localDateInputValue(due);
+        dueISO = Planning.move(firstDue.slice(0, 8) + String(lastDay).padStart(2, '0'), guard);
         first = false;
       }
     });
@@ -189,6 +188,9 @@ class ForecastEngine {
     }
     return { ...result, partial };
   }
+  fixedExpense(t) {
+    return this.isRecurringTx(t) || !!t.renewal218 || !!this.ctx.p.subCharges218?.[t.id];
+  }
   getMonthExpenseForecast(monthKey) {
     const now = new Date();
     const currentKey = this.ctx.monthKeyFromDate(now);
@@ -210,10 +212,10 @@ class ForecastEngine {
     const [year, month] = monthKey.split('-').map(Number);
     const daysInMonth = new Date(year, month, 0).getDate();
     const elapsed = Math.max(1, now.getDate());
-    const fixedRegistered = sumAmount(expenses.filter((tx) => this.isRecurringTx(tx)));
+    const fixedRegistered = sumAmount(expenses.filter((tx) => this.fixedExpense(tx)));
     const variableSoFar = Money.add(total, -fixedRegistered);
     const plan = this.plan();
-    const pendingItems = plan.a.filter((t) => t.type === 'expense' && this.isRecurringTx(t));
+    const pendingItems = plan.a.filter((t) => t.type === 'expense' && this.fixedExpense(t));
     const fixedPending = Money.total(pendingItems);
     const variableForecast = Money.add(
       variableSoFar,
@@ -258,9 +260,18 @@ class ForecastEngine {
   planned() {
     const index = this.ctx.ledgerEngine.index();
     if (index.planned) return [...index.planned];
-    let arr = [...index.pending];
-    for (let i of this.getRecurringDue(new Date(), 95))
-      if (!i.isLoan) arr.push({ ...i.tx, date: i.dueISO, amount: i.amount, estimate: true });
+    const arr = [...index.pending],
+      policy = Planning.serviceContext(this.ctx);
+    for (const i of this.getRecurringDue(new Date(), 95, policy)) {
+      if (
+        i.isLoan ||
+        (i.type === 'expense' && policy.managed.has(Planning.recurrenceKey(this.ctx, i.tx)))
+      )
+        continue;
+      arr.push({ ...i.tx, date: i.dueISO, amount: i.amount, estimate: true });
+    }
+    for (const t of Planning.renovations(this.ctx, index.day, policy))
+      arr.push({ ...t, estimate: true });
     index.planned = arr;
     return [...arr];
   }
@@ -287,7 +298,7 @@ class ForecastEngine {
       sum(
         this.ctx
           .getTransactionsForMonth(m)
-          .filter((t) => !this.isRecurringTx(t) && t.type === 'expense' && !t.loanId),
+          .filter((t) => !this.fixedExpense(t) && t.type === 'expense' && !t.loanId),
         (t) => cents(t.amount),
       );
     let extra = Money.divide(
@@ -299,7 +310,7 @@ class ForecastEngine {
       0,
       extra -
         sum(
-          e.filter((t) => !t.loanId && !this.isRecurringTx(t)),
+          e.filter((t) => !t.loanId && !this.fixedExpense(t)),
           (t) => cents(t.amount),
         ),
     );

@@ -1,6 +1,26 @@
-# Hoja de ruta
+# Hoja de ruta · Gestor Financiero
 
-Los números de la primera columna identifican los diez puntos originales. El orden de entrega prioriza la gestión diaria. Las versiones posteriores a la 2.10 son propuestas.
+| Versión | Objetivo | Estado |
+|---|---|---|
+| 2.10.1–2.10.2 | Privacidad, accesibilidad e importación por lotes | Disponible |
+| 2.11–2.14 | Guardado, Safari, navegación adaptable, almacenamiento y comparación de bóvedas | Disponible |
+| 2.15–2.17 | Categorías y separación de movimientos realizados, pendientes y programados | Disponible |
+| 2.18 | Renovaciones pendientes y baja por fecha | Disponible |
+| 2.19 | [Auditoría y optimización](AUDITORIA-2.19.md) | Disponible |
+| 2.20 | Rediseño visual y navegación en móvil, tableta y ordenador | Siguiente |
+| 2.21 | Inteligencia financiera y recomendaciones explicables | Prevista |
+| 2.22 | Automatizaciones con vista previa | Prevista |
+| 2.23 | Seguridad, privacidad y recuperación | Prevista |
+| 3.0 | Windows y macOS con núcleo compartido | Prevista |
+| 3.1 | Android, iOS y iPadOS, incluidos móviles y tabletas | Prevista |
+| 3.2 | Biometría, sincronización, notificaciones y widgets | Prevista |
+| 3.3 | Escaneo inteligente de tickets y facturas | Prevista |
+
+Antes de publicar cada aplicación nativa, comprobar el intercambio de archivos `.vault` en ambos sentidos con la versión HTML.
+
+## Los diez puntos originales
+
+Los números de la primera columna identifican los diez puntos originales. El orden de entrega prioriza la gestión diaria.
 
 | Punto | Área | Versión | Estado y alcance |
 |---|---|---|---|
@@ -14,7 +34,3 @@ Los números de la primera columna identifican los diez puntos originales. El or
 | 3 | Simuladores de decisiones | 2.9 | Disponible. Simulador de compra con costes de uso, reventa y comparación de alternativas. |
 | 8 | Gráficos avanzados | 2.9 | Disponible. Comparación interanual, mapa de calor, flujos de dinero, acceso al detalle y exportación PDF. |
 | 10 | Seguridad y arquitectura | 2.10 | Disponible. Restauración con vista previa, verificación de copias, migraciones y automatización de pruebas en GitHub Actions. |
-
-## Objetivo 3.0
-
-Aplicaciones para Windows y macOS con un núcleo financiero compartido. Verificar el intercambio de archivos .vault en ambos sentidos antes del lanzamiento.

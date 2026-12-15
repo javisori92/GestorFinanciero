@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
     if (req.url().startsWith('http')) errors.push(req.url());
   });
   p.setDefaultTimeout(4000);
-  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.18.html').href);
+  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.19.html').href);
   await p.getByText('Explorar demo').click();
   const tab = (k) => p.evaluate((k) => app.switchTab(k), k);
   const graph = p.locator('.gf-trend:visible').first();
@@ -102,6 +102,15 @@ const { pathToFileURL } = require('node:url');
         const v = $('main-viewport');
         return v.scrollWidth - v.clientWidth;
       });
+      const broken = await p.evaluate(() =>
+        Array.from(document.querySelectorAll('button[onclick]'))
+          .filter((b) => b.getClientRects().length)
+          .flatMap((b) =>
+            Array.from(b.getAttribute('onclick').matchAll(/\bapp\.([a-zA-Z0-9_.]+)\(/g), (m) => m[1]),
+          )
+          .filter((k) => typeof k.split('.').reduce((x, n) => x?.[n], app) !== 'function'),
+      );
+      if (broken.length) errors.push([width, key, broken]);
       if (dx > 2) errors.push([width, key, dx]);
       if (key === 'transactions') assert(await p.isVisible('#tx-group'));
       const main = p.locator('#main-viewport');

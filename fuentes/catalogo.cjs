@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
     p.on('dialog', (d) => d.accept());
     p.setDefaultTimeout(7500);
     await p.route('https://localhost/**', (r) =>
-      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.18.html', contentType: 'text/html' }),
+      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.19.html', contentType: 'text/html' }),
     );
     await p.goto('https://localhost/');
     // Una bóveda sin la marca de creación conserva su catálogo y presupuesto personalizados.

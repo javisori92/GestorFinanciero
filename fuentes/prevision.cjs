@@ -79,14 +79,40 @@ test('Baja de la recurrencia vinculada sin borrar previsiones ajenas ni movimien
   const tracked = tx(-1, 15, 'monthly', 'expense', 'Servicio con baja');
   tx(-1, 9, 'monthly', 'expense', 'Servicio activo');
   const future = tx(1, 15, 'monthly', 'expense', tracked.concept);
-  c.p.services.push({ id: 'stop', name: tracked.concept, start: tracked.date, period: 'monthly',
-    value: 1500, previous: 0, active: true, source: tracked.id, cancelFrom: shift(now, 1) + '-01' });
+  c.p.services.push({
+    id: 'stop',
+    name: tracked.concept,
+    start: tracked.date,
+    period: 'monthly',
+    value: 1500,
+    previous: 0,
+    active: true,
+    source: tracked.id,
+    cancelFrom: shift(now, 1) + '-01',
+  });
   const upcoming = c.getRecurringDue(new Date(), 95);
-  a.ok(upcoming.some(x => x.tx.concept === 'Servicio activo'));
-  a.ok(upcoming.every(x => x.tx.id !== tracked.id || x.dueISO < c.p.services[0].cancelFrom));
+  a.ok(upcoming.some((x) => x.tx.concept === 'Servicio activo'));
+  a.ok(upcoming.every((x) => x.tx.id !== tracked.id || x.dueISO < c.p.services[0].cancelFrom));
   const result = new Outlook(c).project();
   a.equal(result.rows[0].fixed, 2400);
   a.equal(result.rows[1].fixed, 900);
   a.ok(c.db.transactions.includes(tracked));
   a.ok(c.db.transactions.includes(future));
+});
+test('La mensualidad del 31 recupera su día tras febrero', () => {
+  const { c } = fixture();
+  c.db.transactions.push({
+    id: crypto.randomUUID(),
+    date: '2027-01-31',
+    amount: 20,
+    type: 'expense',
+    recurrence: 'monthly',
+    concept: 'Cuota',
+    category: 'cat_ocio',
+    notes: '',
+  });
+  a.deepEqual(
+    c.getRecurringDue(new Date(2027, 0, 31, 12), 95).map((x) => x.dueISO),
+    ['2027-02-28', '2027-03-31', '2027-04-30'],
+  );
 });

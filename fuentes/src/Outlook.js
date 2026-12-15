@@ -34,7 +34,7 @@ class Outlook {
       if (t.type !== 'expense') continue;
       if (t.loanId) {
         if (t.installment > 0) loans += cents(t.amount);
-      } else if (this.c.isRecurringTx(t)) fixed += cents(t.amount);
+      } else if (this.c.isRecurringTx(t) || this.c.p.subCharges218?.[t.id]) fixed += cents(t.amount);
       else variable += cents(t.amount);
     }
     return { ...r, loans, fixed, variable };
@@ -143,7 +143,8 @@ class Outlook {
       sample.length,
     );
     const pending = new Map();
-    for (const t of this.index.pending) {
+    const renewals = Planning.renovations(c, this.index.day, policy, shift(this.now, n) + '-31');
+    for (const t of [...this.index.pending, ...renewals]) {
       const key = t.date.slice(0, 7);
       if (!pending.has(key)) pending.set(key, []);
       pending.get(key).push(t);
@@ -161,7 +162,7 @@ class Outlook {
         const v = cents(t.amount);
         if (t.type === 'income') income += v;
         else if (t.loanId) loans += v;
-        else if (c.isRecurringTx(t)) {
+        else if (c.isRecurringTx(t) || t.renewal218 || c.p.subCharges218?.[t.id]) {
           fixed += v;
           if (t.recurrence === 'annual') annual.push(t);
         } else booked += v;
@@ -174,11 +175,8 @@ class Outlook {
         }
         if (!s.last || (s.annual && s.last.slice(5) !== k.slice(5))) continue;
         for (const t of s.months.get(s.last)) {
-          if (policy.ends.size) {
-            const months = (+k.slice(0, 4) - +t.date.slice(0, 4)) * 12 + +k.slice(5) - +t.date.slice(5, 7);
-            const due = Planning.move(t.date, months);
-            if (Planning.blocksForecast(c, policy, t, due)) continue;
-          }
+          if (t.type === 'expense' && policy.managed.has(Planning.recurrenceKey(c, t))) continue;
+
           add(t);
         }
       }

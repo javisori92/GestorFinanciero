@@ -164,6 +164,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Dar de baja desde una fecha retira las previsiones de ese día en adelante, incluidas las recurrencias vinculadas, sin borrar cobros guardados ni pendientes anteriores a la baja.
 - El botón Registrar vincula el cobro a su renovación, aunque el día de cargo real sea distinto. Se conserva el formato cifrado existente.
 
+## 2.19 · Auditoría y optimización
+
+- Renovaciones coherentes en calendario, previsión y movimientos. Se respeta la baja por fecha y se conserva el vínculo del cargo al deshacer y rehacer.
+- Recuperación del día original tras un mes corto en las previsiones mensuales.
+- Reutilización del índice de movimientos y reducción de recorridos del historial.
+- Pruebas de navegación, suscripciones y rendimiento. [Resultados y límites](AUDITORIA-2.19.md).
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -193,3 +200,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.16 | `687b7ea208385b910d3119a6f9bb4c1d309849d186a9ccdeb5ead718a11bdae2` |
 | 2.17 | `f00961c8684a95b3c5e891cf2ad290072619564e25f3717cc5e593fbbdce4d7a` |
 | 2.18 | `38fb0538df4e2e691361ea1ef0126e7ef850c3b02e34bf5f8ec092e672b931dd` |
+| 2.19 | `d8e8898c5fbfb07ae5b4f3b16b9466d76bfd4ada271613a5810154d5b721e56b` |

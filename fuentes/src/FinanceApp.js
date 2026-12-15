@@ -1238,7 +1238,14 @@ class FinanceApp extends FinanceCore {
     const catFilter = document.getElementById('tx-filter-category').value;
 
     const visible = this.work.views.rows();
-    const availableMonths = [...new Set(visible.map((t) => t.date.slice(0, 7)))].sort().reverse();
+    const index219 = this.ledgerEngine.index();
+    const availableMonths = (
+      this.work.views.mode === 0
+        ? [...index219.totals.keys()]
+        : [...new Set(visible.map((t) => t.date.slice(0, 7)))]
+    )
+      .sort()
+      .reverse();
     const previousPeriod = periodSelect.value || 'current';
     const monthNames = [
       'Enero',
@@ -1284,16 +1291,19 @@ class FinanceApp extends FinanceCore {
     }
 
     if ([...catSelect.options].some((o) => o.value === catFilter)) catSelect.value = catFilter;
-    let txs = visible.filter((t) => !accountFilter.value || this.accountId(t) === accountFilter.value);
-
-    // Filter by period. Month-specific options are only generated for months with records.
-    if (periodFilter === 'current') {
-      const currentMonth = this.monthKeyFromDate(new Date());
-      txs = txs.filter((t) => t.date.slice(0, 7) === currentMonth);
-    } else if (periodFilter.startsWith('month:')) {
-      const targetMonth = periodFilter.slice(6);
-      txs = txs.filter((t) => t.date.slice(0, 7) === targetMonth);
-    }
+    const month219 =
+      periodFilter === 'current'
+        ? index219.day.slice(0, 7)
+        : periodFilter.startsWith('month:')
+          ? periodFilter.slice(6)
+          : null;
+    let txs = month219
+      ? this.work.views.mode === 0
+        ? index219.byMonth.get(month219) || []
+        : visible.filter((t) => t.date.startsWith(month219))
+      : visible;
+    const account219 = accountFilter.value;
+    if (account219) txs = txs.filter((t) => this.accountId(t) === account219);
 
     // Filter search
     if (searchQuery) {
@@ -1563,10 +1573,15 @@ class FinanceApp extends FinanceCore {
       );
       return;
     }
-    const {service218, due218} = document.getElementById('tx-form').dataset;
+    const { service218, due218 } = document.getElementById('tx-form').dataset;
     const mark218 = !existingId && service218 && due218;
-    if (mark218 && (type !== 'expense' || !Planning.renovations(this, this.localDateInputValue())
-      .some((r) => r.renewal218 === service218 && r.date === due218))) {
+    if (
+      mark218 &&
+      (type !== 'expense' ||
+        !Planning.renovations(this, this.localDateInputValue()).some(
+          (r) => r.renewal218 === service218 && r.date === due218,
+        ))
+    ) {
       this.showToast('La renovación ya no está disponible. Actualiza la lista de movimientos.', 'error');
       return;
     }
@@ -5021,7 +5036,11 @@ Object.assign(FinanceApp.prototype, {
                 '<small>' +
                 dateLabel(t.date) +
                 ' · ' +
-                (t.estimate ? 'Recurrente estimado' : this.state(t)) +
+                (t.renewal218
+                  ? 'Renovación prevista'
+                  : t.estimate
+                    ? 'Recurrente estimado'
+                    : this.state(t)) +
                 '</small>',
               money(signed(t)),
             ),
@@ -5384,12 +5403,21 @@ Object.assign(FinanceApp.prototype, {
   view_calendar() {
     let k = this.selectedMonth,
       days = new Date(+k.slice(0, 4), +k.slice(5), 0).getDate(),
-      events = [...this.getBalanceTransactions(), ...this.planned()],
+      planned = this.planned(),
+      positions = new Map(planned.map((t, i) => [t, i])),
+      byDay = new Map(),
+      index = this.ledgerEngine.index(),
       b = this.totalCash(),
       low = '';
-    for (let t of events)
-      if (this.done(t) && t.date.slice(0, 7) >= k) b -= signed(t);
-      else if (!this.done(t) && t.date.slice(0, 7) < k) b += signed(t);
+    for (const [key, totals] of index.totals) if (key >= k) b -= totals.i - totals.e;
+    for (const t of [...(index.byMonth.get(k) || []), ...planned]) {
+      const key = t.date.slice(0, 7);
+      if (key < k) b += signed(t);
+      else if (key === k) {
+        if (!byDay.has(t.date)) byDay.set(t.date, []);
+        byDay.get(t.date).push(t);
+      }
+    }
     let grid =
         '<div class="cal">' +
         ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => '<small>' + x + '</small>').join('') +
@@ -5397,7 +5425,7 @@ Object.assign(FinanceApp.prototype, {
       agenda = '';
     for (let j = 1; j <= days; j++) {
       let date = k + '-' + String(j).padStart(2, '0'),
-        arr = events.filter((t) => t.date === date),
+        arr = byDay.get(date) || [],
         net = sum(arr, signed);
       b += net;
       if (date >= today() && b < 0 && !low) low = date;
@@ -5428,17 +5456,13 @@ Object.assign(FinanceApp.prototype, {
           arr
             .map((t) =>
               row(
-                esc(t.concept) + '<small>' + (t.estimate ? 'Estimado' : this.state(t)) + '</small>',
+                esc(t.concept) +
+                  '<small>' +
+                  (t.renewal218 ? 'Renovación prevista' : t.estimate ? 'Estimado' : this.state(t)) +
+                  '</small>',
                 money(signed(t)) +
                   (t.estimate
-                    ? btn(
-                        'Registrar',
-                        'registerPlan(' +
-                          this.planned().findIndex(
-                            (a) => a.estimate && a.date === t.date && a.id === t.id,
-                          ) +
-                          ')',
-                      )
+                    ? btn('Registrar', 'registerPlan(' + positions.get(t) + ')')
                     : t.loanId
                       ? go('Cuotas', 'loans')
                       : btn('Editar', "editTransactionModal('" + t.id + "')")),

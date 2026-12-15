@@ -1,6 +1,12 @@
-# Gestor Financiero 2.18
+# Gestor Financiero 2.19
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Novedades de la 2.19
+
+Las renovaciones pendientes se incluyen en la previsión sin descontarlas del saldo real. Deshacer y rehacer conserva la asociación del cargo con la suscripción. Se ha agilizado la consulta de historiales largos.
+
+[Hoja de ruta](ROADMAP.md) · [Pruebas y rendimiento](AUDITORIA-2.19.md)
 
 ## Suscripciones en la 2.18
 

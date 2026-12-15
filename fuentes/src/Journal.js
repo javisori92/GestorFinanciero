@@ -22,6 +22,7 @@ const properties = {
   map: 'Cuenta asignada',
   pending: 'Confirmación',
   paid: 'Cuota',
+  subCharges218: 'Renovación de suscripción',
   early216: 'Fecha de anticipo',
   review: 'Revisión mensual',
   history: 'Valoración patrimonial',
