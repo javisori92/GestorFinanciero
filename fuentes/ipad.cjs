@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
     });
     await p.route('https://localhost/**', (r) =>
-      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.17.html', contentType: 'text/html' }),
+      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.18.html', contentType: 'text/html' }),
     );
     await p.goto('https://localhost/');
     const check = async (sel, top = 0) => {

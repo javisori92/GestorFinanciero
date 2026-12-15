@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.17.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.18.html')).href;
   async function session() {
     let p = await context.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
@@ -60,11 +60,13 @@ const assert = require('node:assert/strict');
   await fill('value', '15');
   await save();
   assert.match(await a.innerText('#tab-plus'), /Subida de 2,01/);
-  await click('Archivar');
+  await click('Dar de baja');
+  await a.click('#cancel218 .primary');
+  assert.ok(await a.evaluate(() => app.p.services[0].cancelFrom));
   await a.evaluate(() => app.saveQueue);
   await a.click('#backEdit');
   await a.evaluate(() => app.saveQueue);
-  assert.equal(await a.evaluate(() => app.p.services[0].active), true);
+  assert.equal(await a.evaluate(() => app.p.services[0].cancelFrom), undefined);
   await a.evaluate(() => app.closeVault());
   await open(a);
   assert.deepEqual(

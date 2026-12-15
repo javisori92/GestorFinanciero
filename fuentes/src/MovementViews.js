@@ -54,43 +54,13 @@ class MovementViews {
       );
     if (m === 0) return rows;
     const belongs = (d) => (m === 1 ? d <= day : d > day);
-    for (const t of a.planned())
-      if (t.estimate && belongs(t.date)) rows.push({ ...t, preview216: 'Previsión recurrente' });
-    if (a.p.services.some((s) => s.active)) {
-      const groups = Planning.candidates(a);
-      for (const s of a.p.services) {
-        if (!s.active) continue;
-        const list = groups.find((g) => g.some((t) => t.id === s.source));
-        const { next, value } = Planning.subscription(s, day, list);
-        if (!belongs(next)) continue;
-        const source = list?.at(-1);
-        if (
-          [...rows, ...a.db.transactions].some(
-            (t) =>
-              t.type === 'expense' &&
-              t.date === next &&
-              (t.id === s.source ||
-                [s.name, source?.concept].some(
-                  (n) => n && a.normalizeConcept(n) === a.normalizeConcept(t.concept),
-                )),
-          )
-        )
-          continue;
-        rows.push({
-          id: source?.id || s.id,
-          type: 'expense',
-          concept: s.name,
-          category:
-            source?.category ||
-            a.db.categories.find((c) => c.id === 'cat_suscripciones' && !c.off215)?.id ||
-            '',
-          date: next,
-          amount: value / 100,
-          recurrence: 'none',
-          preview216: 'Renovación prevista',
-        });
-      }
+    const policy = Planning.serviceContext(a);
+    for (const t of a.planned()) {
+      if (!t.estimate || !belongs(t.date)) continue;
+      if (t.type === 'expense' && policy.managed.has(Planning.recurrenceKey(a, t))) continue;
+      rows.push({ ...t, preview216: 'Previsión recurrente' });
     }
+    rows.push(...Planning.renovations(a, day, policy).filter((t) => belongs(t.date)));
     return rows;
   }
   action(tr, t) {

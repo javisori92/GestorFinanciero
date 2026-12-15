@@ -32,9 +32,94 @@ class Planning {
           x.tag.length <= 90
       : ['monthly', 'annual'].includes(x.period) &&
           typeof x.active === 'boolean' &&
+          (x.cancelFrom == null || this.serviceDate(x.cancelFrom)) &&
           (!x.source || safeId(x.source)) &&
           Number.isSafeInteger(x.previous) &&
           x.previous >= 0;
+  }
+  static serviceDate(d) {
+    return this.valid(d) && d >= '1900-01-01' && d <= '9900-12-31';
+  }
+  static recurrenceKey(c, t, period = t.recurrence) {
+    return JSON.stringify([c.normalizeConcept(t.concept), t.category, c.accountId(t), period]);
+  }
+  static renewalMark(id, date) {
+    return JSON.stringify([id, date]);
+  }
+  static serviceContext(c) {
+    const services = c.db.plus.services || [];
+    const txs = services.length ? c.db.transactions.filter((t) => t.type === 'expense') : [];
+    const byId = new Map(txs.map((t) => [t.id, t])), groups = new Map(), booked = new Set(), marks = new Set();
+    for (const t of txs) {
+      const mark = c.db.plus.subCharges218?.[t.id];
+      if (mark) marks.add(mark);
+      else booked.add(JSON.stringify([t.date, t.category, c.normalizeConcept(t.concept), c.accountId(t)]));
+      if (!c.isRecurringTx(t)) continue;
+      const key = this.recurrenceKey(c, t);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+    }
+    const managed = new Set(), ends = new Map(), continuing = new Set();
+    const rows = services.map((s) => {
+      const source = byId.get(s.source);
+      const key = source && this.recurrenceKey(c, source, s.period);
+      // Las archivadas antes de la 2.18 conservan su semántica hasta que se fija una baja.
+      if (key && (s.active || s.cancelFrom)) managed.add(key);
+      if (key && s.cancelFrom)
+        ends.set(key, !ends.has(key) || s.cancelFrom > ends.get(key) ? s.cancelFrom : ends.get(key));
+      else if (key && s.active) continuing.add(key);
+      return { s, source, key };
+    });
+    for (const key of continuing) ends.delete(key);
+    return { rows, groups, booked, marks, managed, ends };
+  }
+  static blocksForecast(c, policy, t, date) {
+    if (t.type !== 'expense' || !policy.ends.size) return false;
+    const end = policy.ends.get(this.recurrenceKey(c, t));
+    return !!end && date >= end;
+  }
+  static renovations(c, day, policy = this.serviceContext(c)) {
+    const out = [];
+    for (const { s, source, key } of policy.rows) {
+      if (!s.active && !s.cancelFrom) continue;
+      const list = (policy.groups.get(key) || []).filter((t) => t.date <= day && c.done(t, day))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const step = s.period === 'annual' ? 12 : 1;
+      const prior = source && list.filter((t) => t.date < s.start).at(-1);
+      const anchor = prior && this.move(prior.date, step) === s.start &&
+        prior.date.slice(-2) > s.start.slice(-2) ? prior.date : s.start;
+      let seen = 0, rate = s.value;
+      const category = source?.category ||
+        c.db.categories.find((x) => x.id === 'cat_suscripciones' && !x.off215)?.id ||
+        c.db.categories.find((x) => x.type === 'expense' && !x.off215)?.id || '';
+      const account = source ? c.accountId(source) : 'main';
+      const names = [...new Set([s.name, source?.concept].filter(Boolean).map((name) => c.normalizeConcept(name)))];
+      // A linked service begins with the already recorded payment, not a second payment that day.
+      for (let i = 0; ; i++) {
+        const date = this.move(anchor, i * step);
+        if (!this.serviceDate(date) || (s.cancelFrom && date >= s.cancelFrom)) break;
+        if (s.source && date <= s.start) continue;
+        while (seen < list.length && list[seen].date <= date) rate = cents(list[seen++].amount);
+        if (policy.marks.has(this.renewalMark(s.id, date)) ||
+            names.some((name) => policy.booked.has(JSON.stringify([date, category, name, account]))))
+          continue;
+        out.push({
+          id: 'renewal218_' + s.id + '_' + date,
+          renewal218: s.id,
+          type: 'expense',
+          concept: s.name,
+          category,
+          account218: account,
+          date,
+          amount: rate / 100,
+          recurrence: 'none',
+          preview216: 'Renovación prevista',
+          state218: date > day ? 'Programado' : date === day ? 'Pendiente' : 'Vencido',
+        });
+        if (date > day) break;
+      }
+    }
+    return out;
   }
   static days(a, b) {
     return (Date.parse(b) - Date.parse(a)) / 86400000;

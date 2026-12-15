@@ -22,6 +22,7 @@ class Ledger {
       'pending',
       'paid',
       'early216',
+      'subCharges218',
       'review',
       'history',
       'debt',

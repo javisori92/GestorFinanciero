@@ -135,7 +135,8 @@ class Outlook {
       throw Error('Revisa los supuestos.');
     const c = this.c,
       base = c.plan(),
-      series = this.series();
+      series = this.series(),
+      policy = Planning.serviceContext(c);
     const sample = this.history.slice(-6).filter((r) => r.used);
     const normal = Money.centsMean(
       sum(sample, (r) => r.variable),
@@ -172,7 +173,14 @@ class Outlook {
           continue;
         }
         if (!s.last || (s.annual && s.last.slice(5) !== k.slice(5))) continue;
-        for (const t of s.months.get(s.last)) add(t);
+        for (const t of s.months.get(s.last)) {
+          if (policy.ends.size) {
+            const months = (+k.slice(0, 4) - +t.date.slice(0, 4)) * 12 + +k.slice(5) - +t.date.slice(5, 7);
+            const due = Planning.move(t.date, months);
+            if (Planning.blocksForecast(c, policy, t, due)) continue;
+          }
+          add(t);
+        }
       }
       const variable = Math.max(0, normal - booked);
       const reserve = sum(c.p.goals, (g) => Math.min(g.target, g.value + i * g.monthly));

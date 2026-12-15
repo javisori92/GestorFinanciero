@@ -397,7 +397,7 @@ class FinanceWorkspace {
       (t) =>
         (!lo || t.amount >= +lo) &&
         (!hi || t.amount <= +hi) &&
-        (!state || this.a.state(t) === state) &&
+        (!state || (t.state218 || this.a.state(t)) === state) &&
         (!tag ||
           String(this.p.tags[t.id] || '')
             .toLowerCase()

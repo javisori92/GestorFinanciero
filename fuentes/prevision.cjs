@@ -74,3 +74,19 @@ test('Sin histórico y sin denominadores', () => {
   a.equal(m.anomalies().items.length, 0);
   a.throws(() => m.project({ spread: 101 }));
 });
+test('Baja de la recurrencia vinculada sin borrar previsiones ajenas ni movimientos guardados', () => {
+  const { c, now, tx } = fixture();
+  const tracked = tx(-1, 15, 'monthly', 'expense', 'Servicio con baja');
+  tx(-1, 9, 'monthly', 'expense', 'Servicio activo');
+  const future = tx(1, 15, 'monthly', 'expense', tracked.concept);
+  c.p.services.push({ id: 'stop', name: tracked.concept, start: tracked.date, period: 'monthly',
+    value: 1500, previous: 0, active: true, source: tracked.id, cancelFrom: shift(now, 1) + '-01' });
+  const upcoming = c.getRecurringDue(new Date(), 95);
+  a.ok(upcoming.some(x => x.tx.concept === 'Servicio activo'));
+  a.ok(upcoming.every(x => x.tx.id !== tracked.id || x.dueISO < c.p.services[0].cancelFrom));
+  const result = new Outlook(c).project();
+  a.equal(result.rows[0].fixed, 2400);
+  a.equal(result.rows[1].fixed, 900);
+  a.ok(c.db.transactions.includes(tracked));
+  a.ok(c.db.transactions.includes(future));
+});

@@ -158,6 +158,12 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Importación selectiva con casillas inicialmente vacías. Las cuentas opcionales se eligen por separado.
 - Conservación del icono anterior al editar. Pruebas de cancelación, importación de una sola categoría, conservación de presupuestos y reapertura.
 
+## 2.18 · Renovaciones pendientes y baja de suscripciones
+
+- Una renovación vencida sigue en Pendientes, sin afectar al saldo hasta registrar y confirmar el cargo. Se respeta el día de cobro de fin de mes.
+- Dar de baja desde una fecha retira las previsiones de ese día en adelante, incluidas las recurrencias vinculadas, sin borrar cobros guardados ni pendientes anteriores a la baja.
+- El botón Registrar vincula el cobro a su renovación, aunque el día de cargo real sea distinto. Se conserva el formato cifrado existente.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -186,3 +192,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.15 | `4604aaa9706a4edc730aaaec0ab3b66164e8b2184d56ce34e721ff39286c2d91` |
 | 2.16 | `687b7ea208385b910d3119a6f9bb4c1d309849d186a9ccdeb5ead718a11bdae2` |
 | 2.17 | `f00961c8684a95b3c5e891cf2ad290072619564e25f3717cc5e593fbbdce4d7a` |
+| 2.18 | `38fb0538df4e2e691361ea1ef0126e7ef850c3b02e34bf5f8ec092e672b931dd` |

@@ -71,28 +71,28 @@ class PlanningUI {
     );
   }
   subs() {
-    const a = this.a,
-      groups = Planning.candidates(a),
-      all = a.p.services;
+    const a = this.a, day = today(), groups = Planning.candidates(a), all = a.p.services;
+    const projected = new Map(), pending = new Map();
+    for (const r of Planning.renovations(a, day)) {
+      if (r.date >= day && !projected.has(r.renewal218)) projected.set(r.renewal218, r.date);
+      if (r.date <= day) pending.set(r.renewal218, (pending.get(r.renewal218) || 0) + 1);
+    }
     const items = all
-      .map((s, i) => ({
-        s,
-        i,
-        ...Planning.subscription(
-          s,
-          today(),
-          groups.find((g) => g.some((t) => t.id === s.source)),
-        ),
-      }))
-      .sort((x, y) => x.next.localeCompare(y.next));
-    const active = items.filter((x) => x.s.active),
-      cost = sum(active, (x) => x.annual);
+      .map((s, i) => {
+        const calc = Planning.subscription(s, day, groups.find((g) => g.some((t) => t.id === s.source)));
+        const next = projected.get(s.id) || '';
+        return { ...calc, s, i, next, days: next ? Planning.days(day, next) : Infinity,
+          running: s.active && (!s.cancelFrom || day < s.cancelFrom) };
+      })
+      .sort((x, y) => (x.next || '9999').localeCompare(y.next || '9999'));
+    const active = items.filter((x) => x.running), cost = sum(active, (x) => x.annual);
     const cards = items
       .map(
-        ({ s, i, next, value, annual, diff, days }) =>
+        ({ s, i, next, value, annual, diff, days, running }) =>
           '<article class="health27"><small>' +
-          (!s.active
-            ? 'Archivada'
+          (s.cancelFrom
+            ? running ? 'Baja programada' : 'Dada de baja'
+            : !s.active ? 'Archivada'
             : days === 0
               ? 'Renovación hoy'
               : days <= 7
@@ -110,7 +110,9 @@ class PlanningUI {
           (s.source && !groups.some((g) => g.some((t) => t.id === s.source))
             ? note('Falta el cobro vinculado. Revisa el precio y la fecha.')
             : '') +
-          (s.active ? '<small>Próxima renovación · ' + dateLabel(next) + '</small>' : '') +
+          (next ? '<small>Próxima renovación · ' + dateLabel(next) + '</small>' : '') +
+          (s.cancelFrom ? note('Sin nuevos cargos desde el ' + dateLabel(s.cancelFrom)) : '') +
+          (pending.has(s.id) ? note('En Movimientos → Pendientes: ' + pending.get(s.id)) : '') +
           (diff
             ? '<span class="' +
               (diff > 0 ? 'minus' : 'pos') +
@@ -120,14 +122,17 @@ class PlanningUI {
               ' por cobro</span>'
             : '') +
           note(amt(Money.divide(annual, 12, 0)) + ' al mes · ' + amt(annual) + ' al año') +
-          (s.active
+          (running
             ? '<label><input type="checkbox" class="save28" onchange="app.planning.savings()" value="' +
               annual +
               '"> Simular baja</label>'
             : '') +
           '<div class="actions28">' +
           btn('Editar', 'planning.edit(false,' + i + ')') +
-          btn(s.active ? 'Archivar' : 'Reactivar', 'planning.toggle(' + i + ')') +
+          (s.cancelFrom
+            ? btn('Cambiar fecha de baja', 'planning.cancel(' + i + ')') + btn('Quitar baja', 'planning.reactivate(' + i + ')')
+            : btn('Dar de baja', 'planning.cancel(' + i + ')') +
+              (!s.active ? btn('Reactivar', 'planning.reactivate(' + i + ')') : '')) +
           '</div></article>',
       )
       .join('');
@@ -161,7 +166,7 @@ class PlanningUI {
             ? '<div class="healthGrid27">' + cards + '</div>'
             : empty('Añade un servicio o elige uno de los gastos recurrentes.')) +
           note(
-            'Las renovaciones son estimaciones. Archivar o simular una baja solo afecta a esta vista. No cancela contratos ni cambia movimientos o previsiones.',
+            'Los cargos vencidos quedan en Movimientos → Pendientes hasta registrarlos. Dar de baja detiene las previsiones desde la fecha elegida y conserva los movimientos ya guardados. La baja no cancela el servicio con el proveedor.',
           ),
         btn('Añadir servicio', 'planning.edit(false)', 'primary'),
       ) +
@@ -181,10 +186,32 @@ class PlanningUI {
     $('savings28').textContent =
       'Ahorro potencial · ' + amt(total) + ' al año · ' + amt(Money.divide(total, 12, 0)) + ' al mes';
   }
-  toggle(i) {
-    const s = this.a.p.services[i];
-    s.active = !s.active;
-    this.a.commit();
+  cancel(i) {
+    const a = this.a, s = a.p.services[i];
+    if (!s) return;
+    const d = a.work.dialog('Dar de baja · ' + s.name,
+      '<form id="cancel218">' +
+      field('date', 'Primer día sin cargo', s.cancelFrom || today(), 'date', 'required min="1900-01-01" max="9900-12-31"') +
+      note('Se mantienen los cobros anteriores y todos los movimientos guardados. Esto no cancela la suscripción con el proveedor.') +
+      '<div class="actions28"><button class="act primary">Guardar baja</button>' +
+      '<button class="act" type="button" id="keep218">Volver</button></div></form>');
+    $('keep218').onclick = () => d.close();
+    const f = $('cancel218');
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const date = f.elements.date.value;
+      if (!Planning.serviceDate(date)) return;
+      s.cancelFrom = date;
+      d.close();
+      a.commit();
+    };
+  }
+  reactivate(i) {
+    const a = this.a, s = a.p.services[i];
+    if (!s || (s.cancelFrom && !confirm('¿Quitar la baja? Volverán a mostrarse las renovaciones no registradas.'))) return;
+    delete s.cancelFrom;
+    s.active = true;
+    a.commit();
   }
   edit(plan, i = -1, j = -1) {
     const a = this.a,
@@ -245,7 +272,7 @@ class PlanningUI {
           )
         : t
           ? note('El precio y la fecha se actualizan desde Movimientos.')
-          : note('Seguimiento manual. No genera movimientos.'));
+          : note('La renovación queda pendiente hasta que registres el cobro.'));
     const d = a.work.dialog(
       plan ? 'Plan de gasto' : 'Suscripción',
       '<form id="form28">' +
@@ -272,7 +299,9 @@ class PlanningUI {
     }
     if (old)
       $('delete28').onclick = () => {
-        if (confirm('¿Eliminar este seguimiento? Se conservarán los movimientos.')) {
+        if (confirm(safeId(old.source) && old.cancelFrom
+          ? '¿Eliminar este seguimiento? Se conservan los movimientos, pero puede volver la previsión del gasto recurrente vinculado.'
+          : '¿Eliminar este seguimiento? Se conservarán los movimientos.')) {
           list.splice(i, 1);
           d.close();
           a.commit();
@@ -287,7 +316,7 @@ class PlanningUI {
         name: e.namedItem('name').value.trim(),
         id: old?.id || uid(),
         value,
-        start,
+        start: !plan && t && old ? old.start : start,
         period,
         ...(plan
           ? {
@@ -298,7 +327,8 @@ class PlanningUI {
             }
           : {
               active: old?.active ?? true,
-              source: t?.id || '',
+              source: old?.source || t?.id || '',
+              ...(old?.cancelFrom ? { cancelFrom: old.cancelFrom } : {}),
               previous: t
                 ? 0
                 : old && old.period === period

@@ -49,7 +49,7 @@ class LedgerEngine {
     return loanTxs.length ? this.ctx.db.transactions.concat(loanTxs) : this.ctx.db.transactions;
   }
   accountId(t) {
-    return this.ctx.p.map[t.loanId || t.id] || 'main';
+    return t.account218 || this.ctx.p.map[t.loanId || t.id] || 'main';
   }
   accountName(t) {
     return this.ctx.p.accounts.find((a) => a.id === this.accountId(t))?.name || 'Principal';

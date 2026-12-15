@@ -58,3 +58,28 @@ test('Se rechazan periodos, fechas e importes incorrectos', () => {
   for (const v of [{ period: 'other' }, { value: -1 }, { start: '2024-02-31' }, { end: '2023-12-31' }])
     a.ok(!P.check({ ...plan, ...v }, true));
 });
+test('Renovaciones vencidas, fin de mes y baja inclusiva', () => {
+  const { FinanceCore } = require('./nucleo.cjs');
+  const c = new FinanceCore();
+  const s = {
+    id: 'media', name: 'Servicio de prueba', start: '2024-01-31', period: 'monthly',
+    value: 999, previous: 0, active: true, source: '',
+  };
+  c.p.services.push(s);
+  function pending() { return P.renovations(c, '2024-03-19').map(t => [t.date, t.state218]); }
+  a.deepEqual(pending(), [
+    ['2024-01-31','Vencido'], ['2024-02-29','Vencido'], ['2024-03-31','Programado'],
+  ]);
+  const paid = { id: 'real', type: 'expense', concept: s.name, amount: 9.99, recurrence: 'none',
+    date: '2024-02-02', category: 'cat_suscripciones' };
+  const imported = { ...paid, id: 'extract', date: '2024-02-29' };
+  c.db.transactions.push(paid, imported);
+  c.p.subCharges218[paid.id] = P.renewalMark(s.id, '2024-01-31');
+  a.deepEqual(pending(), [['2024-03-31','Programado']]);
+  s.cancelFrom = '2024-03-31';
+  a.deepEqual(pending(), []);
+  a.deepEqual(c.db.transactions, [paid, imported]);
+  a.ok(P.check(s, false));
+  a.ok(!P.check({ ...s, cancelFrom: '2024-02-30' }, false));
+  a.ok(!P.check({ ...s, cancelFrom: '' }, false));
+});

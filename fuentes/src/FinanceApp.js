@@ -1387,7 +1387,7 @@ class FinanceApp extends FinanceCore {
       tr.innerHTML = `
                         <td class="p-3.5 text-gray-400 font-mono text-[11px]">${escapeHTML(formatDateDisplay(tx.date))}</td>
                         <td class="p-3.5 font-medium text-white">
-                            <div>${escapeHTML(tx.concept)}</div><small>${escapeHTML(this.accountName(tx))} · ${this.state(tx)}</small>
+                            <div>${escapeHTML(tx.concept)}</div><small>${escapeHTML(this.accountName(tx))} · ${tx.state218 || this.state(tx)}</small>
                             ${tx.notes ? `<div class="text-[10px] text-gray-500">${escapeHTML(tx.notes)}</div>` : ''}
                         </td>
                         <td class="p-3.5 text-gray-300">
@@ -1437,7 +1437,7 @@ class FinanceApp extends FinanceCore {
                             <button aria-label="Cerrar formulario" onclick="app.closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
                         </div>
 
-                        <form id="tx-form" onsubmit="app.saveTransaction(event, '${isEdit ? editingTx.id : ''}')" class="space-y-3 text-xs"><div class="studio split"><label>Cuenta<select id="tx-account">${this.accountsSelect(this.db.plus.map[source?.id])}</select></label><label><input id="tx-pending" type="checkbox" ${this.db.plus.pending[source?.id] ? 'checked' : ''}> Pendiente hasta confirmar</label></div>
+                        <form id="tx-form" onsubmit="app.saveTransaction(event, '${isEdit ? editingTx.id : ''}')" class="space-y-3 text-xs"><div class="studio split"><label>Cuenta<select id="tx-account">${this.accountsSelect(source?.account218 || this.db.plus.map[source?.id])}</select></label><label><input id="tx-pending" type="checkbox" ${this.db.plus.pending[source?.id] ? 'checked' : ''}> Pendiente hasta confirmar</label></div>
                             <div>
                                 <label for="tx-concept" class="block text-gray-400 mb-1">Concepto / Descripción</label>
                                 <input type="text" id="tx-concept" required placeholder="Ej: Supermercado, Nómina..."
@@ -1502,6 +1502,12 @@ class FinanceApp extends FinanceCore {
                     </div>
                 `;
 
+    if (!isEdit && source?.renewal218) {
+      const form = $('tx-form');
+      form.dataset.service218 = source.renewal218;
+      form.dataset.due218 = source.date;
+      $('tx-recurrence').disabled = true;
+    }
     this.work.extras(source, isEdit);
     const sheet = container.querySelector('.txSheet212');
     sheet.setAttribute('aria-modal', 'true');
@@ -1557,8 +1563,16 @@ class FinanceApp extends FinanceCore {
       );
       return;
     }
+    const {service218, due218} = document.getElementById('tx-form').dataset;
+    const mark218 = !existingId && service218 && due218;
+    if (mark218 && (type !== 'expense' || !Planning.renovations(this, this.localDateInputValue())
+      .some((r) => r.renewal218 === service218 && r.date === due218))) {
+      this.showToast('La renovación ya no está disponible. Actualiza la lista de movimientos.', 'error');
+      return;
+    }
     const id = existingId || `tx_${crypto.randomUUID()}`;
     if (!this.work.saveExtras(id, existingId, { date, type, amount, concept, category })) return;
+    if (mark218) this.db.plus.subCharges218[id] = Planning.renewalMark(service218, due218);
     this.db.plus.map[id] = document.getElementById('tx-account').value;
     this.db.plus.pending[id] = document.getElementById('tx-pending').checked;
     const transaction = {
@@ -1636,7 +1650,7 @@ class FinanceApp extends FinanceCore {
           cat ? cat.name : '',
           t.notes || '',
           this.accountName(t),
-          t.preview216 || this.state(t),
+          t.state218 || t.preview216 || this.state(t),
           (t.loanId
             ? 'Préstamo'
             : { none: 'Única', monthly: 'Mensual', annual: 'Anual' }[t.recurrence]) || 'Única',

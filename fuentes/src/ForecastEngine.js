@@ -49,7 +49,10 @@ class ForecastEngine {
     return series;
   }
   getRecurringSummary(refDate = new Date()) {
-    const series = this.getRecurringSeries(refDate);
+    const policy = Planning.serviceContext(this.ctx);
+    const date = this.ctx.localDateInputValue(refDate);
+    const series = this.getRecurringSeries(refDate)
+      .filter(({tx}) => !Planning.blocksForecast(this.ctx, policy, tx, date));
     const sumBy = (type) =>
       Money.total(
         series.filter((item) => item.type === type),
@@ -76,7 +79,7 @@ class ForecastEngine {
       new Date(today.getFullYear(), today.getMonth(), today.getDate() + horizonDays),
     );
     const currentIndex = today.getFullYear() * 12 + today.getMonth();
-    const dueItems = [];
+    const dueItems = [], policy = Planning.serviceContext(this.ctx);
     const keyOf = (tx, key) =>
       JSON.stringify([
         key,
@@ -111,6 +114,7 @@ class ForecastEngine {
       let first = true;
       let guard = 0;
       while (dueISO <= horizonISO && guard++ < 6) {
+        if (Planning.blocksForecast(this.ctx, policy, item.tx, dueISO)) break;
         if (!scheduled.has(keyOf(item.tx, dueISO.slice(0, 7))))
           dueItems.push({ ...item, dueISO, overdue: first && dueISO < todayISO });
         if (item.recurrence !== 'monthly') break;

@@ -1,6 +1,14 @@
-# Gestor Financiero 2.17
+# Gestor Financiero 2.18
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Suscripciones en la 2.18
+
+Los cargos previstos aparecen en **Movimientos → Programados** antes de vencer. Al llegar la fecha pasan a **Pendientes** y siguen ahí hasta que los registres. Pulsa **Registrar** para revisar el importe, la cuenta y la fecha. Solo los cargos confirmados afectan al saldo.
+
+En **Suscripciones → Dar de baja**, indica el primer día sin cargo. Se detienen las renovaciones previstas a partir de esa fecha, también en gastos recurrentes vinculados. Se conservan las renovaciones anteriores sin registrar y todos los movimientos guardados. La baja en el Gestor no cancela el contrato con el proveedor.
+
+Abre tu bóveda normalmente y conserva una copia antes de actualizar. Usa la 2.18 o posterior al editar una bóveda con bajas o cargos registrados desde Suscripciones.
 
 ## Categorías en la 2.17
 
