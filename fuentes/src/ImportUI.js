@@ -269,10 +269,7 @@ class ImportUI {
       ),
       seen = new Set();
     const cats = a.db.categories.filter((c) => !c.off215);
-    const rules = Object.values(a.p.rules)
-      .map((v) => v.split('\n'))
-      .filter((r) => r[1])
-      .sort((a, b) => b[1].length - a[1].length);
+    const rules = Automation.compile(a);
     const first = +$('ibLine').value,
       start = first + Number(this.header);
     if (
@@ -304,10 +301,7 @@ class ImportUI {
         seen.add(key);
         const group = cats.filter((c) => c.type === t.type);
         const category = group.find((c) => Statement.norm(c.name) === t.sourceCategory);
-        const rule = rules.find(
-          ([id, word]) =>
-            group.some((c) => c.id === id) && t.concept.toLowerCase().includes(word.toLowerCase()),
-        );
+        const rule = Automation.match(rules, t, account);
         delete t.sourceCategory;
         t.sourceConcept = t.concept;
         const originalKey = Ledger.conceptKey(t.sourceConcept);
@@ -317,7 +311,7 @@ class ImportUI {
           t.concept = alias.name;
         }
         t.category =
-          category?.id || rule?.[0] || group.find((c) => c.name === 'Sin clasificar')?.id || '';
+          category?.id || rule?.target || group.find((c) => c.name === 'Sin clasificar')?.id || '';
         return {
           i,
           line: r.line,

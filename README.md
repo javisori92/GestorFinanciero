@@ -1,6 +1,18 @@
-# Gestor Financiero 2.21
+# Gestor Financiero 2.22
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Novedades de la 2.22
+
+Abre **Movimientos → Filtros + → Automatizaciones**.
+
+- **Reglas** permite elegir la categoría según el concepto, la cuenta y los importes mínimo y máximo incluidos. El tipo depende de la categoría. Puedes editar o pausar cada regla. Al escribir, tu elección manual prevalece. En los extractos se respeta la categoría del banco si se reconoce. Las coincidencias se buscan sobre el texto original antes de renombrarlo.
+- **Reclasificar** revisa toda la bóveda sin limitarse a los filtros actuales. Selecciona solo los cambios que quieras aceptar. La lista muestra 50 filas por página y conserva la selección entre páginas. Se omiten conciliados, préstamos, recurrentes y cargos de suscripciones vinculados.
+- **Programar** crea un ingreso o gasto local una vez o en una serie semanal, mensual o anual de hasta 36 fechas. El día 31 se adapta a los meses cortos y se recupera cuando es posible. Se omiten coincidencias de fecha, cuenta, tipo y concepto incluso si varía el importe. Revisa las fechas antes de confirmar.
+
+Por defecto, las operaciones programadas quedan pendientes al vencer. Si desmarcas la confirmación manual, se incluirán en el saldo desde la fecha indicada. Se crean todas las filas al aceptar, sin tareas en segundo plano ni instrucciones al banco. Puedes editar las filas desde Movimientos o deshacer el lote durante la sesión.
+
+Las reglas clásicas siguen disponibles. Usa la versión 2.22 o posterior para gestionar las avanzadas. Conserva una copia de tu bóveda antes de actualizar.
 
 ## Novedades de la 2.21
 

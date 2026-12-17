@@ -26,7 +26,7 @@ const { chromium } = require('playwright');
       delete window.showSaveFilePicker;
       delete window.showOpenFilePicker;
     });
-    await p.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.21.html')).href);
+    await p.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.22.html')).href);
     await p.getByText('Crear nueva bóveda', { exact: true }).click();
     await p.fill('#new-name', 'Ejemplo de prueba');
     await p.fill('#vault-password-input', pass);

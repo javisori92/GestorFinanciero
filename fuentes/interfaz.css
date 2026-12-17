@@ -3464,3 +3464,35 @@ dialog:is(#editor, .graph-dialog) {
 #signals221 .line { padding-block: 7px; border-top: 1px solid var(--line); }
 #signals221 select { padding: 10px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
 #signals221 output { font-weight: 600; font-size: 15px; }
+
+/* Automatizaciones */
+#auto222, #auto222 :is(form, #panel222, #dates222, #review222, #rows222) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#auto222 nav, #auto222 .pair222 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 8px;
+}
+#auto222 nav { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px; }
+#auto222 button { min-height: 42px; white-space: normal; }
+#auto222 nav button { font-size: 13px; padding: 6px 2px; }
+#auto222 nav button[aria-pressed=true] { background: var(--action); color: var(--paper); }
+#auto222 :is(label, select, input:not([type=checkbox])) { width: 100%; min-width: 0; }
+#auto222 input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; }
+#auto222 article, #rows222 label { border-top: 1px solid var(--line); padding-block: 10px; }
+#auto222 article button { margin: 6px 5px 0 0; }
+#auto222 :is(strong,b) { color: var(--ink); }
+#auto222 #status222:not(:empty) { background: var(--tint); padding: 10px; border-radius: 12px; }
+#auto222 button:disabled { opacity: .5; }
+#auto222 :empty:is(#dates222,#status222,#list25) { display:none; }
+@media(max-width: 460px) {
+  #auto222 .pair222 { grid-template-columns: minmax(0,1fr); }
+  #auto222 nav button { font-size: 12px; }
+}
+#editor:has(#auto222) .cap button { min-width: 40px; min-height: 40px; border-radius: 12px; }
+#auto222 input:not([type=checkbox]) { min-height: 42px; }

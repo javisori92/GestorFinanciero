@@ -185,6 +185,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Escenarios de ahorro por compras frecuentes en lugar del consejo fijo de transferir el 20 % de la nómina.
 - Pruebas del núcleo, de la interacción con el selector y de la visualización de los datos. Se mantiene el formato de la bóveda.
 
+## 2.22 · Automatizaciones con vista previa
+
+- Reglas por texto, cuenta, tipo e intervalo de importe. Edición y pausa, con soporte de reglas anteriores.
+- Clasificación compartida por el formulario y los extractos. Reclasificación selectiva con revisión, confirmación y deshacer.
+- Programación local de operaciones puntuales y series de hasta 36 fechas. Detección de posibles duplicados y confirmación manual o automática en fecha.
+- Pruebas de límites, calendario, bóveda cifrada, selección, historial y reapertura.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -217,3 +224,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.19 | `d8e8898c5fbfb07ae5b4f3b16b9466d76bfd4ada271613a5810154d5b721e56b` |
 | 2.20 | `e1e6df43bf76a783a6bc7c7daaf9cdaee79832af44eb6898fba9c597685b51bf` |
 | 2.21 | `e2821ca91985da094f7c5dec594dbf1a8e0c8f2fd4a1650ea2f34c6e29549215` |
+| 2.22 | `e1c21526c8f912c39d6ed37947242089ab932d575d0cb13e4d40fe362f48f23f` |

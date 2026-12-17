@@ -34,7 +34,7 @@ class FinanceWorkspace {
  <input id="high25" type="number" step=".01" min="0" placeholder="Hasta €" aria-label="Importe máximo">
  <select id="state25" aria-label="Estado"><option value="">Todos los estados</option>${['Confirmado', 'Pendiente', 'Programado', 'Vencido', 'Conciliado'].map((x) => opt(x, x)).join('')}</select>
  <input id="tag25" placeholder="Etiqueta" aria-label="Etiqueta"><label><input id="dupe25" type="checkbox"> Posibles duplicados</label>
- <button class="chip25" id="rules25">Reglas</button><select id="fav25" aria-label="Filtros favoritos"></select><button class="chip25" id="keep25">Guardar filtro</button><button class="chip25" id="forget25">Quitar favorito</button><button class="chip25" id="clear25">Limpiar</button></div>`,
+ <button class="chip25" id="rules25">Automatizaciones</button><select id="fav25" aria-label="Filtros favoritos"></select><button class="chip25" id="keep25">Guardar filtro</button><button class="chip25" id="forget25">Quitar favorito</button><button class="chip25" id="clear25">Limpiar</button></div>`,
     );
     this.views = new MovementViews(this);
     tools.after(Object.assign(document.createElement('div'), { id: 'bar25', className: 'bar25' }));
@@ -714,54 +714,7 @@ class FinanceWorkspace {
     };
   }
   rules() {
-    const d = this.dialog(
-      'Reglas de clasificación',
-      '<p>Al crear un movimiento, se propondrá la categoría de la coincidencia más larga del mismo tipo. Puedes cambiarla antes de guardar.</p><input id="pattern25" maxlength="70" placeholder="El concepto contiene…"><select id="target25">' +
-        this.a.db.categories
-          .filter((c) => !c.off215)
-          .map((c) => opt(c.id, (c.type === 'expense' ? 'Gasto · ' : 'Ingreso · ') + c.name))
-          .join('') +
-        '</select><button class="act primary" id="newRule25">Crear regla</button><div id="list25"></div>',
-    );
-    const render = () => {
-      const list = $('list25');
-      list.replaceChildren();
-      for (const [id, value] of Object.entries(this.p.rules)) {
-        const [cat, pattern] = value.split('\n');
-        const el = document.createElement('div');
-        el.className = 'block25';
-        el.innerHTML =
-          '<label>' +
-          esc(pattern) +
-          ' → ' +
-          esc(this.a.db.categories.find((c) => c.id === cat)?.name || 'Sin categoría') +
-          '</label><button>Quitar</button>';
-        el.querySelector('button').onclick = () => {
-          delete this.p.rules[id];
-          this.a.commit();
-          render();
-        };
-        list.append(el);
-      }
-    };
-    $('newRule25').onclick = () => {
-      const text = $('pattern25').value.trim(),
-        target = $('target25').value;
-      if (!text || !target) return alert('Completa la regla.');
-      const cat = this.a.db.categories.find((c) => c.id === target);
-      const match = Object.entries(this.p.rules).find(([id, value]) => {
-        const [key, x] = value.split('\n');
-        return (
-          x?.toLowerCase() === text.toLowerCase() &&
-          this.a.db.categories.find((c) => c.id === key)?.type === cat.type
-        );
-      });
-      this.p.rules[match?.[0] || uid()] = target + '\n' + text;
-      $('pattern25').value = '';
-      this.a.commit();
-      render();
-    };
-    render();
+    new AutomationUI(this);
   }
   extras(source, edit) {
     if (!edit) {
@@ -769,23 +722,19 @@ class FinanceWorkspace {
         category = $('tx-category'),
         hint = document.createElement('small');
       category.after(hint);
+      const rules = Automation.compile(this.a);
       let manual = false,
         previous = null;
       const apply = () => {
         if (manual) return;
-        const found = Object.values(this.p.rules)
-          .map((v) => v.split('\n'))
-          .filter(
-            ([id, text]) =>
-              text &&
-              input.value.toLowerCase().includes(text.toLowerCase()) &&
-              [...category.options].some((o) => o.value === id),
-          )
-          .sort((a, b) => b[1].length - a[1].length)[0];
+        const rule = Automation.match(rules, {
+          concept: input.value, amount: +$('tx-amount').value, type: $('tx-type').value,
+        }, $('tx-account').value);
+        const found = rule && [...category.options].some(o => o.value === rule.target);
         if (found) {
           previous ??= category.value;
-          category.value = found[0];
-          hint.textContent = 'Regla · ' + found[1];
+          category.value = rule.target;
+          hint.textContent = 'Regla · ' + rule.text;
         } else if (previous !== null) {
           category.value = previous;
           previous = null;
@@ -793,6 +742,8 @@ class FinanceWorkspace {
         }
       };
       input.addEventListener('input', apply);
+      $('tx-amount').addEventListener('input', apply);
+      $('tx-account').addEventListener('change', apply);
       category.onchange = () => {
         manual = true;
         hint.textContent = '';

@@ -9,8 +9,8 @@
 | 2.19 | [Auditoría y optimización](AUDITORIA-2.19.md) | Disponible |
 | 2.20 | Rediseño visual y navegación en móvil, tableta y ordenador | Disponible |
 | 2.21 | Inteligencia financiera y recomendaciones explicables | Disponible |
-| 2.22 | Automatizaciones con vista previa | Siguiente |
-| 2.23 | Seguridad, privacidad y recuperación | Prevista |
+| 2.22 | Automatizaciones con vista previa | Disponible |
+| 2.23 | Seguridad, privacidad y recuperación | Siguiente |
 | 3.0 | Windows y macOS con núcleo compartido | Prevista |
 | 3.1 | Android, iOS y iPadOS, incluidos móviles y tabletas | Prevista |
 | 3.2 | Biometría, sincronización, notificaciones y widgets | Prevista |
