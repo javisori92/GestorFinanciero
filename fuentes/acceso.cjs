@@ -6,13 +6,13 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.22.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.23.html')).href;
   const p = await context.newPage();
   p.setDefaultTimeout(4500);
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('dialog', (d) => d.accept());
   await p.route('https://localhost/**', (r) =>
-    r.fulfill({ path: path.resolve(__dirname, 'Gestor_Financiero_2.22.html'), contentType: 'text/html' }),
+    r.fulfill({ path: path.resolve(__dirname, 'Gestor_Financiero_2.23.html'), contentType: 'text/html' }),
   );
   await p.goto('https://localhost/');
   assert.equal(await p.locator('#vault-password-input').count(), 0);

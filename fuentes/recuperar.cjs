@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
   const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
     context = await b.newContext();
   const errors = [],
-    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.22.html')).href;
+    url = pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.23.html')).href;
   async function session() {
     let p = await context.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
@@ -64,6 +64,10 @@ const assert = require('node:assert/strict');
   await check(password);
   await a.waitForSelector('#restore210');
   assert.match(await a.innerText('#preview210'), /coincide con la huella/);
+  const verified = a.waitForEvent('download');
+  await a.click('#saveVerified223');
+  const copy = await verified;
+  assert.equal(require('node:fs').readFileSync(await copy.path(), 'utf8'),raw);
   await a.click('#cancel210');
   assert.equal(await a.evaluate(() => Sync.read()), actual);
   await a.evaluate((k) => app.recovery.open(k), key);

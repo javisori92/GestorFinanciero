@@ -301,16 +301,23 @@ class FinanceApp extends FinanceCore {
   }
   // ---------- Bloqueo automático por inactividad ----------
   getAutoLockMinutes() {
+    if (this.sessionMinutes223 !== undefined) return this.sessionMinutes223;
     const stored = safeStorageGet('apple_vault_autolock_minutes');
     if (stored === null || stored === undefined) return 10;
     const minutes = Number(stored);
-    return [0, 5, 10, 15, 30].includes(minutes) ? minutes : 10;
+    return [0, 1, 5, 10, 15, 30].includes(minutes) ? minutes : 10;
   }
 
   setAutoLockMinutes(value) {
     const minutes = Number(value);
-    if (![0, 5, 10, 15, 30].includes(minutes)) return;
-    safeStorageSet('apple_vault_autolock_minutes', String(minutes));
+    if (![0, 1, 5, 10, 15, 30].includes(minutes)) return;
+    if (!safeStorageSet('apple_vault_autolock_minutes', String(minutes))) {
+      this.sessionMinutes223 = minutes;
+      this.registerActivity();
+      this.showToast('La preferencia solo se aplicará durante esta sesión.', 'warning');
+      return;
+    }
+    this.sessionMinutes223 = undefined;
     this.registerActivity();
     this.showToast(
       minutes === 0
@@ -330,25 +337,57 @@ class FinanceApp extends FinanceCore {
     this._autoLockStarted = true;
     const select = document.getElementById('autolock-select');
     if (select) select.value = String(this.getAutoLockMinutes());
+    const background = $('background223');
+    background.checked = safeStorageGet('gf.lockBackground') === '1';
+    background.onchange = () => {
+      if (!safeStorageSet('gf.lockBackground', background.checked ? '1' : '0')) {
+        background.checked = !background.checked;
+        this.showToast('No se pudo guardar la preferencia en este navegador.', 'warning');
+      }
+    };
     this._lastActivity = Date.now();
     ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'].forEach((type) => {
       this.listen(
         document,
         type,
-        () => {
-          // Una pestaña suspendida puede recibir actividad antes que el temporizador.
-          if ($('check210') && this.checkAutoLock()) return;
+        (event) => {
+          // La primera interacción al reanudar no debe prorrogar una sesión vencida.
+          if (this._locking || this.checkAutoLock()) {
+            event.stopImmediatePropagation();
+            if (event.cancelable) event.preventDefault();
+            return;
+          }
           this.registerActivity();
         },
-        { passive: true, capture: true },
+        { capture: true, passive: false },
       );
     });
     // Con la pestaña en segundo plano los temporizadores se frenan: se comprueba al volver.
-    this.listen(document, 'visibilitychange', () => {
-      if (document.visibilityState === 'visible') this.checkAutoLock();
-    });
+    const visibility = () => {
+      const hidden = document.visibilityState === 'hidden';
+      document.documentElement.classList.toggle('covered223', hidden);
+      if (!hidden) this.checkAutoLock();
+      else this.backgroundLock();
+    };
+    this.listen(document, 'visibilitychange', visibility);
+    this.listen(window, 'pageshow', visibility);
+    visibility();
     this.listen(window, 'focus', () => this.checkAutoLock());
     this._autoLockTimer = setInterval(() => this.checkAutoLock(), 5000);
+  }
+
+  backgroundLock() {
+    if (document.visibilityState !== 'hidden' || !$('background223').checked ||
+        this._locking || this.demo || this.access.busy) return;
+    if ($('check210') && $('editor').open) {
+      if ($('editor').inert) {
+        $('preview210').hidden = true;
+        return;
+      }
+      $('editor').close();
+      $('editor').replaceChildren();
+    }
+    if (this.isVaultUnlocked()) this.lockVault({ reason: 'inactivity' });
   }
 
   checkAutoLock() {
@@ -432,6 +471,9 @@ class FinanceApp extends FinanceCore {
   }
 
   exportDecryptedJSON() {
+    return SecurityUI.open(this, 'Exportar JSON', 'El archivo incluirá la bóveda completa sin cifrar.', () => this.exportDecryptedJSONConfirmed());
+  }
+  exportDecryptedJSONConfirmed() {
     if (
       !confirm(
         'Este archivo contendrá tus datos financieros sin cifrar. Cualquier persona que lo obtenga podrá leerlos. ¿Quieres continuar?',
@@ -1645,6 +1687,9 @@ class FinanceApp extends FinanceCore {
   }
 
   exportTransactionsCSV() {
+    return SecurityUI.open(this, 'Exportar CSV', 'Los movimientos exportados podrán leerse sin contraseña.', () => this.exportTransactionsCSVConfirmed());
+  }
+  exportTransactionsCSVConfirmed() {
     if (!confirm('El CSV contiene información sin cifrar. ¿Continuar?')) return;
     const csvCell = (value) => {
       let text = String(value ?? '');
@@ -4636,76 +4681,19 @@ class FinanceApp extends FinanceCore {
   }
 
   changePasswordModal() {
-    const container = document.getElementById('modal-container');
-    container.classList.remove('hidden');
-
-    container.innerHTML = `
-                    <div class="glass-panel max-w-sm w-full rounded-3xl p-6 shadow-2xl border border-white/10 space-y-4">
-                        <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                            <h3 class="text-sm font-bold text-white">Cambiar Contraseña</h3>
-                            <button onclick="app.closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-                        </div>
-
-                        <div class="space-y-3 text-xs">
-                            <div>
-                                <label class="block text-gray-400 mb-1">Nueva Contraseña</label>
-                                <input type="password" id="new-pass-input" minlength="14" maxlength="1024" autocomplete="new-password" placeholder="Mínimo 14 caracteres..." class="w-full px-3 py-2 apple-input rounded-xl text-white">
-                                <p class="text-[10px] text-gray-500 mt-1">Mejor una frase larga, única y difícil de adivinar. No reutilices la contraseña de otros servicios.</p>
-                            </div>
-
-                            <div class="pt-3 flex justify-end gap-2">
-                                <button type="button" onclick="app.closeModal()" class="px-3 py-2 rounded-xl bg-white/10 text-gray-300">Cancelar</button>
-                                <button type="button" onclick="app.applyNewPassword()" class="px-4 py-2 rounded-xl bg-apple-blue text-white font-medium">Actualizar</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
+    SecurityUI.open(this, 'Cambiar contraseña',
+      'Confirma tu contraseña actual antes de actualizar la bóveda y su archivo vinculado.', 'change');
   }
 
-  async applyNewPassword() {
-    if (this.demo) return this.showToast('La demo no tiene contraseña.', 'info');
-    await this.saveQueue;
-    const input = document.getElementById('new-pass-input');
-    let newPass = input.value;
-    const passwordError = this.validateNewPassword(newPass);
-    if (passwordError) {
-      this.showToast(passwordError, 'error');
-      return;
-    }
-    if (!this.isVaultUnlocked()) {
-      this.showToast('La bóveda está bloqueada. Desbloquéala antes de cambiar la contraseña.', 'error');
-      return;
-    }
-    if (
-      !confirm(
-        'Las copias anteriores seguirán usando su contraseña original. Puedes eliminarlas en Copias y papelera. ¿Cambiar la contraseña?',
-      )
-    )
-      return;
-    const oldKey = this.cryptoKey;
-    const oldSalt = this.vaultSalt;
-    try {
-      await this.prepareEncryptionKey(newPass);
-      newPass = '';
-      input.value = '';
-      const saved = await this.saveData({ silent: true });
-      if (!saved) throw new Error('No se pudo confirmar el guardado cifrado.');
-      this.closeModal();
-      this.showToast('Contraseña cambiada y bóveda guardada con la nueva clave.', 'success');
-    } catch (e) {
-      newPass = '';
-      input.value = '';
-      this.cryptoKey = oldKey;
-      this.vaultSalt = oldSalt;
-      await this.saveData({ silent: true });
-      this.showToast(
-        'No se pudo completar el cambio de contraseña. Se ha restaurado la clave anterior; comprueba que el archivo vinculado se haya guardado.',
-        'error',
-      );
-    }
+  verifiedBackup() {
+    SecurityUI.open(this, 'Preparar copia verificada',
+      'Se cifrarán los datos de esta sesión y se comprobará que puedes abrir la copia con tu contraseña. El archivo vinculado seguirá intacto.', 'backup');
   }
 
-  async resetVaultData() {
+  resetVaultData() {
+    return SecurityUI.open(this, 'Vaciar bóveda', 'Se pedirá confirmación antes de sustituir los datos.', () => this.resetVaultDataConfirmed());
+  }
+  async resetVaultDataConfirmed() {
     if (
       !confirm(
         'Se sustituirán todos los datos por una bóveda vacía y se guardará el cambio cifrado. Esta acción no se puede deshacer. ¿Continuar?',
@@ -5775,7 +5763,8 @@ Object.assign(FinanceApp.prototype, {
             'Verificar y restaurar',
             note(
               'Comprueba un archivo externo sin cambiar tus datos. Para restaurarlo necesitarás su contraseña original.',
-            ) + btn('Verificar archivo .vault', 'recovery.open()', 'primary'),
+            ) + btn('Crear copia verificada', 'verifiedBackup()', 'primary') +
+              btn('Verificar archivo .vault', 'recovery.open()'),
           )) +
       box(
         'Versiones anteriores',
@@ -5877,7 +5866,10 @@ Object.assign(FinanceApp.prototype, {
       this.showToast('No se pudo verificar o recuperar la copia. Prueba con otra versión.', 'error');
     }
   },
-  async clearArchives() {
+  clearArchives() {
+    return SecurityUI.open(this, 'Borrar historial de copias', 'Se eliminarán las versiones locales de todas las bóvedas de este navegador.', () => this.clearArchivesConfirmed());
+  },
+  async clearArchivesConfirmed() {
     if (!this.demo && confirm('¿Borrar todas las versiones locales anteriores de este navegador?')) {
       await Versions.run('readwrite', (s) => s.clear());
       this.listVersions();

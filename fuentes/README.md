@@ -1,4 +1,6 @@
-# Gestor Financiero 2.22
+# Gestor Financiero 2.23
+
+SecurityUI.js valida la contraseña frente a la clave activa mediante un reto efímero. Comprueba los flujos de sesión, cambio de contraseña y copia verificada con `node seguridad.cjs` y `WEBKIT=1 node seguridad.cjs`. La prueba `node recuperar.cjs` comprueba la descarga de una versión anterior sin restaurarla.
 
 El motor Automation.js comparte criterios entre el formulario, la importación y la reclasificación. AutomationUI.js gestiona las vistas previas. Las reglas avanzadas se guardan como cadenas con prefijo `v222:` en `plus.rules`. Se mantienen las reglas de dos líneas anteriores. Comprueba el flujo con `node reglas.cjs` tras compilar.
 
@@ -46,7 +48,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.22.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.23.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -179,7 +181,7 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.22.html ../index.html
+cmp Gestor_Financiero_2.23.html ../index.html
 node --test automatizaciones.cjs asistente.cjs pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```

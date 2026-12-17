@@ -231,6 +231,7 @@ Object.assign(FinanceApp.prototype, {
       $('editor').close();
     }
     try {
+      if (this.rotation223) await this.rotation223.catch(() => {});
       await this.saveQueue.catch(() => {});
       if (this.dirty && !this.demo) {
         const ok = await this.saveData({ silent: true });
@@ -275,6 +276,7 @@ Object.assign(FinanceApp.prototype, {
       }
       if (reason === 'switch' && destination) destination.token = Sync.token();
       this.events.abort();
+      document.body.classList.remove('private25');
       clearInterval(this._autoLockTimer);
       clearInterval(this.dayTimer);
       this.dirty = false;

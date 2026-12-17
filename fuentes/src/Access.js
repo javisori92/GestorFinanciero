@@ -278,7 +278,7 @@ class Access {
           ' onchange="app.access.opt(this)"><span>Mostrar archivos recientes<small>Guarda hasta cinco nombres, fechas y accesos en este dispositivo. Se verán antes de desbloquear. Al desactivarlo se borra la lista.</small></span></label>'
         : '<p>Este navegador requiere que selecciones el archivo en cada apertura. Puedes continuar con la copia local.</p>') +
       '<div class="prefs-row"><label for="pref-time">Bloqueo automático</label><select id="pref-time" onchange="app.setAutoLockMinutes(this.value);document.getElementById(\'autolock-select\').value=this.value">' +
-      [5, 10, 15, 30, 0]
+      [1, 5, 10, 15, 30, 0]
         .map((n) => opt(n, n ? n + ' min' : 'Nunca', this.a.getAutoLockMinutes()))
         .join('') +
       '</select></div>'
@@ -509,6 +509,7 @@ class Access {
     } finally {
       pw = '';
       this.busy = false;
+      if (this.a === app) this.a.backgroundLock();
       $('entry').inert = false;
       submit.innerHTML = original;
       if ($('vault-password-input')) $('vault-password-input').focus();
@@ -526,6 +527,7 @@ class Access {
       this.a.registerActivity();
     } finally {
       this.busy = false;
+      if (this.a === app) this.a.backgroundLock();
     }
   }
 }

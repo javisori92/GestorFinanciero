@@ -3496,3 +3496,16 @@ dialog:is(#editor, .graph-dialog) {
 }
 #editor:has(#auto222) .cap button { min-width: 40px; min-height: 40px; border-radius: 12px; }
 #auto222 input:not([type=checkbox]) { min-height: 42px; }
+
+/* Seguridad y recuperación */
+html.covered223 body, html.covered223 dialog, html.covered223 dialog::backdrop {
+  opacity: 0 !important;
+  transition: none !important;
+}
+#secure223 { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+#secure223 input { min-height: 44px; font-size: 16px; }
+#secure223[hidden] { display: none; }
+#secureStatus223:not(:empty) { padding: 12px; border-radius: 12px; background: var(--tint); color: var(--ink); }
+#backgroundLabel223 { display: flex; align-items: flex-start; gap: 10px; width: 100%; color: var(--ink); font-size: 14px; }
+#backgroundLabel223 input { min-width: 18px; height: 18px; }
+#backgroundLabel223 small { display: block; margin-top: 4px; color: var(--muted); line-height: 1.5; font-size: 13px; }

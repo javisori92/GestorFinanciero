@@ -1,6 +1,16 @@
-# Gestor Financiero 2.22
+# Gestor Financiero 2.23
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Novedades de la 2.23
+
+En **Ajustes → Seguridad y cifrado** puedes elegir un minuto de inactividad o activar el bloqueo al pasar a segundo plano. Se mantiene tu preferencia anterior y, en una instalación nueva, el tiempo inicial es de diez minutos. El bloqueo en segundo plano está desactivado inicialmente. Depende de que el navegador comunique el cambio de visibilidad. Algunos selectores de archivo pueden activar el bloqueo. Guarda los formularios antes de salir.
+
+Para cambiar la contraseña, introduce la actual y escribe dos veces la nueva. Las instantáneas y archivos descargados anteriormente conservan sus contraseñas originales. Si usas un archivo sin vincular, descarga la versión nueva tras el cambio. La interfaz también solicita la contraseña para exportar JSON o CSV sin cifrar, vaciar la bóveda o borrar el historial de copias.
+
+En **Mi bóveda → Copias y papelera**, pulsa **Crear copia verificada**. El gestor cifra una instantánea y comprueba en memoria que puede volver a abrirla. Después pulsa **Descargar copia verificada** y comprueba el archivo descargado mediante **Verificar archivo .vault**. Puedes descargar una copia anterior desde la vista previa sin restaurarla. La comparación incluye cambios en reglas, cuentas asignadas, conciliaciones, estados pendientes, justificantes, etiquetas y vínculos de suscripciones.
+
+Mantén una copia externa y conserva la contraseña que le corresponde. La verificación requiere conocerla y no permite recuperar una contraseña olvidada.
 
 ## Novedades de la 2.22
 

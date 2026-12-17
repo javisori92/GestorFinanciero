@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     throw e;
   });
   await page.goto(
-    pathToFileURL(path.resolve(__dirname, process.env.HTML || 'Gestor_Financiero_2.22.html')).href,
+    pathToFileURL(path.resolve(__dirname, process.env.HTML || 'Gestor_Financiero_2.23.html')).href,
   );
   await page.evaluate(() => app.loadDemoData());
   for (const n of [10000, 50000, 100000]) {

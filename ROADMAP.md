@@ -10,8 +10,8 @@
 | 2.20 | Rediseño visual y navegación en móvil, tableta y ordenador | Disponible |
 | 2.21 | Inteligencia financiera y recomendaciones explicables | Disponible |
 | 2.22 | Automatizaciones con vista previa | Disponible |
-| 2.23 | Seguridad, privacidad y recuperación | Siguiente |
-| 3.0 | Windows y macOS con núcleo compartido | Prevista |
+| 2.23 | Seguridad, privacidad y recuperación | Disponible |
+| 3.0 | Windows y macOS con núcleo compartido | Siguiente |
 | 3.1 | Android, iOS y iPadOS, incluidos móviles y tabletas | Prevista |
 | 3.2 | Biometría, sincronización, notificaciones y widgets | Prevista |
 | 3.3 | Escaneo inteligente de tickets y facturas | Prevista |

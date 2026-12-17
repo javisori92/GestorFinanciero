@@ -14,7 +14,12 @@ const { chromium } = require('playwright');
     const clock = (day) => p.clock.setFixedTime(new Date(day + 'T09:00:00Z'));
     const date = async (day) => {
       await clock(day);
-      await p.evaluate(() => app.renderAll());
+      // El salto simula la consulta de otra fecha en una sesión activa.
+      // seguridad.cjs verifica por separado el vencimiento sin actividad.
+      await p.evaluate(() => {
+        app.registerActivity();
+        app.renderAll();
+      });
     };
     const wait = () => p.evaluate(() => app.saveQueue);
     const go = (tab) => p.evaluate((t) => app.switchTab(t), tab);
@@ -26,7 +31,7 @@ const { chromium } = require('playwright');
       delete window.showSaveFilePicker;
       delete window.showOpenFilePicker;
     });
-    await p.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.22.html')).href);
+    await p.goto(pathToFileURL(path.resolve(__dirname, 'Gestor_Financiero_2.23.html')).href);
     await p.getByText('Crear nueva bóveda', { exact: true }).click();
     await p.fill('#new-name', 'Ejemplo de prueba');
     await p.fill('#vault-password-input', pass);

@@ -192,6 +192,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Programación local de operaciones puntuales y series de hasta 36 fechas. Detección de posibles duplicados y confirmación manual o automática en fecha.
 - Pruebas de límites, calendario, bóveda cifrada, selección, historial y reapertura.
 
+## 2.23 · Seguridad, privacidad y recuperación
+
+- Comprobación de caducidad antes de registrar la primera interacción. Nuevo intervalo de un minuto y bloqueo opcional al ocultar la pestaña.
+- Verificación de contraseña en acciones sensibles, repetición de la nueva contraseña y mensajes diferenciados si solo se actualiza un destino.
+- Copias cifradas verificadas en memoria, descarga sin restauración y detalle adicional de las diferencias entre versiones.
+- Pruebas de contraseña incorrecta, fallo de guardado, rotación, descarga, caducidad y segundo plano. El formato .vault se mantiene.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -225,3 +232,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.20 | `e1e6df43bf76a783a6bc7c7daaf9cdaee79832af44eb6898fba9c597685b51bf` |
 | 2.21 | `e2821ca91985da094f7c5dec594dbf1a8e0c8f2fd4a1650ea2f34c6e29549215` |
 | 2.22 | `e1c21526c8f912c39d6ed37947242089ab932d575d0cb13e4d40fe362f48f23f` |
+| 2.23 | `7f748b36ff7e41f23cce7cf537205c035d797cadb6d18eb87d17cb887aec67d1` |

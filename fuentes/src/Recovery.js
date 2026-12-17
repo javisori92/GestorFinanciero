@@ -35,6 +35,16 @@ class Recovery {
     }
     return { added, changed, removed: left.size };
   }
+  static differences(before, after) {
+    const changed = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
+      .filter(id => a[id] !== b[id]).length;
+    return [
+      ['Reglas', 'rules'], ['Cuentas asignadas', 'map'], ['Etiquetas', 'tags'],
+      ['Conciliaciones', 'checked'], ['Estados pendientes', 'pending'],
+      ['Cargos de suscripción', 'subCharges218'], ['Justificantes', 'receipts'],
+    ].map(([label, key]) => [label, changed(before[key] || {}, after[key] || {})])
+      .filter(([,n]) => n);
+  }
   summary(result, active) {
     const { db, origin, steps, warnings, digest, matched } = result;
     let comparison = '';
@@ -49,8 +59,10 @@ class Recovery {
         row('Movimientos nuevos', c.added) +
         row('Movimientos que desaparecerían', c.removed) +
         row('Movimientos modificados', c.changed) +
+        Recovery.differences(this.a.p, db.plus)
+          .map(([label,n]) => row(label + ' · diferencias', n)).join('') +
         note(
-          'Comparación por identificador y campos del movimiento. Las etiquetas, cuentas, adjuntos y demás datos también se sustituyen.',
+          'Las diferencias incluyen altas, bajas y modificaciones por identificador. Se sustituye toda la copia local, incluidos los datos que no aparecen en el resumen.',
         );
     }
     return (
@@ -68,6 +80,7 @@ class Recovery {
       row('Movimientos', db.transactions.length) +
       row('Cuentas', db.plus.accounts.length) +
       row('Préstamos', db.loans.length) +
+      row('Reglas de clasificación', Object.keys(db.plus.rules).length) +
       row('Planes y suscripciones', db.plus.plans.length + ' · ' + db.plus.services.length) +
       comparison +
       (warnings.length
@@ -137,8 +150,12 @@ class Recovery {
         status.textContent = '';
         preview.innerHTML =
           this.summary(result, active) +
-          '<div class="actions28"><button type="button" class="act" id="cancel210">Cerrar sin cambios</button><button type="button" class="act primary" id="restore210">Restaurar copia local</button></div>';
+          '<div class="actions28"><button type="button" class="act" id="cancel210">Cerrar sin cambios</button><button type="button" class="act" id="saveVerified223">Descargar sin restaurar</button><button type="button" class="act primary" id="restore210">Restaurar copia local</button></div>';
         $('cancel210').onclick = () => d.close();
+        $('saveVerified223').onclick = () => {
+          if (live() && !d.inert && !a.checkAutoLock())
+            a.downloadStringAsFile(v.data, 'Copia_verificada_' + Date.now() + '.vault');
+        };
         $('cancel210').focus();
         $('restore210').onclick = async () => {
           if (!live() || d.inert || a.checkAutoLock()) return;
