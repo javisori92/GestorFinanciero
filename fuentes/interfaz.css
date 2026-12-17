@@ -3418,3 +3418,49 @@ dialog:is(#editor, .graph-dialog) {
   background-color: var(--bg);
   border: 1px solid var(--line);
 }
+
+/* Asistente local */
+#signals221 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#signals221 header, #signals221 .line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#signals221 header span, #signals221 .act {
+  background: var(--tint);
+  color: var(--action);
+  padding: 9px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+#signals221 article {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--action);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  grid-template-columns: minmax(0, 1fr);
+}
+#signals221 article.attention221 { border-left-color: #df8932; }
+#signals221 h4 { font-size: 16px; font-weight: 650; }
+#signals221 strong { font-size: clamp(18px, 2vw, 23px); }
+#signals221 :is(p, .line, label) { font-size: 14px; color: var(--muted); line-height: 1.55; }
+#signals221 :is(label, select, details) { width: 100%; min-width: 0; }
+#signals221 summary { cursor: pointer; color: var(--action); padding: 10px 0; font-size: 14px; }
+#signals221 .line { padding-block: 7px; border-top: 1px solid var(--line); }
+#signals221 select { padding: 10px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+#signals221 output { font-weight: 600; font-size: 15px; }

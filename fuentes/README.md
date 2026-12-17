@@ -1,4 +1,4 @@
-# Gestor Financiero 2.20
+# Gestor Financiero 2.21
 
 ## Movimientos en la 2.16
 
@@ -44,7 +44,7 @@ node pruebas.cjs
 node compilar.cjs
 ```
 
-El segundo comando genera Gestor_Financiero_2.20.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
+El segundo comando genera Gestor_Financiero_2.21.html junto a la plantilla. Puedes abrir el HTML generado sin Node.js ni conexión. El proyecto incluye las dependencias necesarias. Edita los archivos de src y plantilla.html antes de volver a compilar.
 
 ## Organización
 
@@ -177,8 +177,8 @@ Pruebas locales con Node.js 24 desde fuentes
 
 ```sh
 node compilar.cjs
-cmp Gestor_Financiero_2.20.html ../index.html
-node --test pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
+cmp Gestor_Financiero_2.21.html ../index.html
+node --test asistente.cjs pruebas.cjs prevision.cjs planificacion.cjs decisiones.cjs migraciones.cjs
 CHROME=/ruta/a/chromium node recuperar.cjs
 ```
 

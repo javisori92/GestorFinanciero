@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
     if (req.url().startsWith('http')) errors.push(req.url());
   });
   p.setDefaultTimeout(4000);
-  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.20.html').href);
+  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.21.html').href);
   await p.getByText('Explorar demo').click();
   const tab = (k) => p.evaluate((k) => app.switchTab(k), k);
   const graph = p.locator('.gf-trend:visible').first();
@@ -142,6 +142,27 @@ const { pathToFileURL } = require('node:url');
     }
   }
   console.log('Vistas comprobadas por tamaño', tabs.length);
+  await p.evaluate(() => {
+    const k = app.localDateInputValue().slice(0,7);
+    app.selectedMonth = k;
+    for (let i=1;i<=6;i++) {
+      for (const [concept,amount] of [['Café <b>prueba</b>',2],['Bus',3]]) {
+        for (const d of ['01','02','03']) {
+          app.db.transactions.push({id:crypto.randomUUID(),date:shift(k,-i)+'-'+d,
+            type:'expense',category:'cat_ocio',concept,amount,recurrence:'none'});
+        }
+      }
+    }
+    app.db.transactions.push({id:crypto.randomUUID(),date:k+'-01',type:'expense',
+      category:'cat_ocio',concept:'Prueba',amount:5000,recurrence:'none'});
+    app.switchTab('insights');
+  });
+  assert(await p.locator('#signals221').getByText('Ver comparación').count() > 0);
+  assert.equal(await p.locator('#choice221 b').count(),0);
+  const oldScenario = await p.locator('#result221').innerText();
+  await p.selectOption('#choice221','1');
+  assert.notEqual(await p.locator('#result221').innerText(),oldScenario);
+  assert(await p.locator('#signals221').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   await tab('home');
   await graph.locator('.expand').click();
   await p.evaluate(() => app.closeVault());

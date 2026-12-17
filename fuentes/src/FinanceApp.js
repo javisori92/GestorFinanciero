@@ -4342,7 +4342,70 @@ class FinanceApp extends FinanceCore {
       else this.setAnalysisRange(-1);
     };
   }
+  renderSignals() {
+    const monthKey = this.selectedMonth;
+    const { history, limit, now, excluded, rises, options, risk } = Insights.analyze(this, monthKey);
+    const root = $('signals221');
+    const card = (title, body, tone = '') =>
+      '<article class="' + tone + '"><h4>' + title + '</h4>' + body + '</article>';
+    let html = '<header><h3>Tu mes en detalle</h3><span>' + esc(keyLabel(monthKey)) + '</span></header>';
+    if (monthKey > now) {
+      root.innerHTML = html + card('Mes futuro', '<p>Consulta los cobros y pagos previstos.</p>' + go('Ver previsión', 'forecast'));
+      return;
+    }
+    if (risk) {
+      const first = risk.first;
+      const title = first ? 'Posible saldo negativo el ' + dateLabel(first.date)
+        : risk.closing < 0 ? 'Posible déficit al cierre' : 'Cierre estimado';
+      let body = '<strong>' + amt(risk.closing) + ' al cierre</strong>';
+      if (first) body += '<p>El saldo conjunto estimado sería de ' + amt(first.balance) +
+        ' ese día. Comprueba los vencimientos y la cuenta de cada cargo.</p>';
+      body += '<p>El cierre incluye el gasto variable estimado. Los saldos por fecha solo incluyen cobros y pagos previstos, con los vencidos agrupados hoy.</p>';
+      if (risk.steps.length) body += '<details><summary>Ver saldos por fecha</summary>' +
+        risk.steps.map(s => row(dateLabel(s.date), amt(s.balance))).join('') + '</details>';
+      html += card(title, body + go('Ver calendario', 'calendar'), first || risk.closing < 0 ? 'attention221' : '');
+    }
+    if (excluded) {
+      root.innerHTML = html + card('Mes excluido', '<p>Has dejado este mes fuera de las comparaciones.</p>' + go('Revisar meses', 'averages'));
+      return;
+    }
+    const cut = monthKey === now ? 'hasta el día ' + limit + ' de cada mes' : 'por mes completo';
+    html += '<p>Gastos variables confirmados ' + cut + '. Comparamos con los meses válidos de los seis anteriores. Se excluyen préstamos, cargos recurrentes y suscripciones vinculadas.</p>';
+    if (history.length < 3) {
+      root.innerHTML = html + card('Aún falta historial', '<p>Hay ' + history.length +
+        ' de 3 meses anteriores necesarios para comparar. Revisa si faltan movimientos.</p>' + go('Revisar meses', 'averages'));
+      return;
+    }
+    for (const r of rises) {
+      html += card(escapeHTML(r.name), '<strong>' + amt(r.delta) + ' por encima de lo habitual</strong>' +
+        '<p>Llevas ' + amt(r.current) + ' frente a una mediana de ' + amt(r.typical) +
+        '. Comprueba si hay una compra puntual.</p><details><summary>Ver comparación</summary>' +
+        r.sample.map(s => row(keyLabel(s.key), amt(s.value))).join('') + '</details>', 'attention221');
+    }
+    if (!rises.length) html += card('Sin subidas destacadas', '<p>Ninguna categoría con historial suficiente supera los dos umbrales.</p>');
+    html += '<details><summary>Cómo se detectan las subidas</summary><p>Se requieren gastos en al menos tres meses anteriores comparables. Se incluyen los ceros de los demás meses válidos. Mostramos hasta tres aumentos de al menos un 30 % y 20 € sobre la mediana positiva.</p></details>';
+    if (options.length) {
+      html += card('Simula un gasto menos al mes',
+        '<p>Elige una compra repetida si consideras que puedes prescindir de ella. Usamos el importe mediano de cada compra en los meses completos anteriores.</p>' +
+        '<label>Concepto<select id="choice221">' + options.map((o,i) =>
+          '<option value="' + i + '">' + escapeHTML(o.name + ' · ' + o.category) + '</option>').join('') +
+        '</select></label><output id="result221" aria-live="polite"></output>' +
+        '<p>Escenario hipotético. No se modifica ningún movimiento.</p>');
+    } else html += '<p>Para simular ahorro buscamos el mismo concepto y categoría en tres meses o más, con al menos dos compras al mes de media.</p>';
+    root.innerHTML = html;
+    const choice = $('choice221');
+    if (choice) {
+      choice.onchange = () => {
+        const o = options[choice.selectedIndex];
+        $('result221').textContent = o.count + ' compras en ' + o.months + ' meses. Una menos al mes supondría ' +
+          amt(o.typical) + ' al mes y ' + amt(o.typical * 12) + ' en un año.';
+      };
+      choice.onchange();
+    }
+  }
+
   renderInsightsTab() {
+    this.renderSignals();
     const currentTxs = this.getTransactionsForMonth(this.selectedMonth);
     const income = Money.total(
       currentTxs.filter((t) => t.type === 'income'),
@@ -4451,8 +4514,8 @@ class FinanceApp extends FinanceCore {
 
     if (income > 0 && savingsRate < 15) {
       recommendations.push({
-        title: 'Optimización de Ahorro',
-        text: `Tu tasa de ahorro actual es de ${savingsRate.toFixed(1)}%. Intenta automatizar la transferencia del 20% de tu nómina el primer día del mes.`,
+        title: 'Balance del mes seleccionado',
+        text: `El balance registrado es de ${this.formatCurrency(Money.add(income, -expenses))}. Revisa los cobros y pagos pendientes antes de decidir cuánto reservar.`,
         type: 'warning',
       });
     }

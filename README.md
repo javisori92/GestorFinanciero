@@ -1,6 +1,16 @@
-# Gestor Financiero 2.20
+# Gestor Financiero 2.21
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Novedades de la 2.21
+
+En **Inicio → Asistente** puedes consultar el posible primer día con saldo conjunto negativo y el cierre estimado del mes actual. La lista agrupa vencidos hoy y suma los cobros y pagos previstos por fecha. El cierre incluye además el gasto variable estimado. Revisa cada cuenta por separado si esperas cargos importantes.
+
+El asistente compara el gasto variable confirmado de cada categoría con la mediana de los meses válidos de los seis anteriores. Para el mes en curso usa el mismo día de corte. Requiere gasto en tres meses comparables como mínimo y muestra las tres mayores subidas de al menos 20 € y un 30 % sobre una mediana positiva. Puedes desplegar el detalle.
+
+El simulador agrupa compras por categoría y concepto normalizado en meses anteriores completos. Exige presencia en al menos tres meses y dos compras mensuales de media. Muestra hasta tres conceptos frecuentes. El cálculo de una compra menos al mes usa el importe mediano y supone que el patrón continúa doce meses. La decisión sobre qué gasto es prescindible es tuya.
+
+Todo se calcula en el dispositivo mediante reglas locales. No se envían movimientos a servicios externos ni se modifica la bóveda al simular.
 
 ## Novedades de la 2.20
 

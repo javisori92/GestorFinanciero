@@ -178,6 +178,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Navegación activa destacada, tema oscuro, ajustes de contraste, formularios, divisores y transiciones que respetan la preferencia de movimiento reducido.
 - Se conserva el formato de las bóvedas y la configuración previa de Inicio.
 
+## 2.21 · Asistente financiero local
+
+- Comparaciones por categoría con el mismo día de corte, umbrales explícitos y detalle mensual.
+- Proyección de saldos por fecha y aviso de posible saldo negativo antes del cierre.
+- Escenarios de ahorro por compras frecuentes en lugar del consejo fijo de transferir el 20 % de la nómina.
+- Pruebas del núcleo, de la interacción con el selector y de la visualización de los datos. Se mantiene el formato de la bóveda.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -209,3 +216,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.18 | `38fb0538df4e2e691361ea1ef0126e7ef850c3b02e34bf5f8ec092e672b931dd` |
 | 2.19 | `d8e8898c5fbfb07ae5b4f3b16b9466d76bfd4ada271613a5810154d5b721e56b` |
 | 2.20 | `e1e6df43bf76a783a6bc7c7daaf9cdaee79832af44eb6898fba9c597685b51bf` |
+| 2.21 | `e2821ca91985da094f7c5dec594dbf1a8e0c8f2fd4a1650ea2f34c6e29549215` |

@@ -4,6 +4,7 @@ const fs = require('node:fs'),
   vm = require('node:vm');
 const files = [
   'Money',
+  'Insights',
   'LoanEngine',
   'LedgerEngine',
   'CreditEngine',
@@ -23,6 +24,6 @@ const source = files
   .join('\n');
 module.exports = vm.compileFunction(
   source +
-    ';const Sync=createSync(memory);return {createSync,Conflict,Sync,Recovery,Decision,Planning,Outlook,FinanceCore,Money,LoanEngine,LedgerEngine,FinanceMath,PeriodReport,CryptoVaultEngine,shift,Journal,Integrity,Schema,VaultReader}',
+    ';const Sync=createSync(memory);return {Insights,createSync,Conflict,Sync,Recovery,Decision,Planning,Outlook,FinanceCore,Money,LoanEngine,LedgerEngine,FinanceMath,PeriodReport,CryptoVaultEngine,shift,Journal,Integrity,Schema,VaultReader}',
   ['Decimal', 'memory'],
 )(require('./vendor/decimal.js'), require('./memoria.cjs')());

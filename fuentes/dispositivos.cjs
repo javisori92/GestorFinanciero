@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     await p.route('https://localhost/**', (r) =>
-      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.20.html', contentType: 'text/html' }),
+      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.21.html', contentType: 'text/html' }),
     );
     await p.goto('https://localhost/');
     await p.evaluate(async () => {
