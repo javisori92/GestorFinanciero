@@ -10,11 +10,22 @@ const { pathToFileURL } = require('node:url');
     if (req.url().startsWith('http')) errors.push(req.url());
   });
   p.setDefaultTimeout(4000);
-  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.19.html').href);
+  await p.goto(pathToFileURL(__dirname + '/Gestor_Financiero_2.20.html').href);
   await p.getByText('Explorar demo').click();
   const tab = (k) => p.evaluate((k) => app.switchTab(k), k);
   const graph = p.locator('.gf-trend:visible').first();
   await graph.waitFor();
+  for (const n of [12, 0, 6]) {
+    const button = p.locator('.period220').getByText(n ? n + ' meses' : 'Todo', { exact: true });
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    assert(await p.evaluate((n) => {
+      const expected = PeriodReport.summarize(app.months(n, false));
+      return app.plotRows.length === app.months(n ? n + 1 : 0, true).length &&
+        app.charts.overview.data.datasets.find(s => s.label === 'Media · Gastos').data[0] === expected.expense / 100 &&
+        document.activeElement.matches('.period220 button[aria-pressed=true]');
+    }, n));
+  }
   assert.deepEqual(
     await p.evaluate(() =>
       Trends.mean([1, 2, 3, 4, 5, 6, 7], [true, true, true, false, true, true, true], 3),

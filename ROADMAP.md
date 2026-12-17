@@ -7,8 +7,8 @@
 | 2.15–2.17 | Categorías y separación de movimientos realizados, pendientes y programados | Disponible |
 | 2.18 | Renovaciones pendientes y baja por fecha | Disponible |
 | 2.19 | [Auditoría y optimización](AUDITORIA-2.19.md) | Disponible |
-| 2.20 | Rediseño visual y navegación en móvil, tableta y ordenador | Siguiente |
-| 2.21 | Inteligencia financiera y recomendaciones explicables | Prevista |
+| 2.20 | Rediseño visual y navegación en móvil, tableta y ordenador | Disponible |
+| 2.21 | Inteligencia financiera y recomendaciones explicables | Siguiente |
 | 2.22 | Automatizaciones con vista previa | Prevista |
 | 2.23 | Seguridad, privacidad y recuperación | Prevista |
 | 3.0 | Windows y macOS con núcleo compartido | Prevista |

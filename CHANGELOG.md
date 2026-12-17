@@ -171,6 +171,13 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 - Reutilización del índice de movimientos y reducción de recorridos del historial.
 - Pruebas de navegación, suscripciones y rendimiento. [Resultados y límites](AUDITORIA-2.19.md).
 
+## 2.20 · Inicio, navegación y gráficos
+
+- Ingresos y gastos del mes junto al disponible. Resumen compacto y controles del gráfico bajo la figura en móvil.
+- Periodo de 6 meses, 12 meses o todo el historial con preferencia local, medias de meses completos y pruebas del foco al cambiar de periodo.
+- Navegación activa destacada, tema oscuro, ajustes de contraste, formularios, divisores y transiciones que respetan la preferencia de movimiento reducido.
+- Se conserva el formato de las bóvedas y la configuración previa de Inicio.
+
 ## Verificación de index.html
 
 | Versión | SHA-256 |
@@ -201,3 +208,4 @@ La [versión inicial](https://github.com/javisori92/GestorFinanciero/commit/6d84
 | 2.17 | `f00961c8684a95b3c5e891cf2ad290072619564e25f3717cc5e593fbbdce4d7a` |
 | 2.18 | `38fb0538df4e2e691361ea1ef0126e7ef850c3b02e34bf5f8ec092e672b931dd` |
 | 2.19 | `d8e8898c5fbfb07ae5b4f3b16b9466d76bfd4ada271613a5810154d5b721e56b` |
+| 2.20 | `e1e6df43bf76a783a6bc7c7daaf9cdaee79832af44eb6898fba9c597685b51bf` |

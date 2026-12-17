@@ -4948,10 +4948,26 @@ Object.assign(FinanceApp.prototype, {
       ? '<div><canvas id="trend-main"></canvas></div>'
       : empty('Aún no hay meses con datos.');
   },
+  setHomeRange(n) {
+    if (![0, 6, 12].includes(n)) return;
+    this.homeRange = n;
+    safeStorageSet('gf.range.home', String(n));
+    const top = $('main-viewport').scrollTop;
+    this.paintPlus();
+    $('main-viewport').scrollTop = top;
+    document.querySelector('.period220 [aria-pressed=true]')?.focus({ preventScroll: true });
+  },
   view_home() {
+    const saved = this.homeRange ?? Number(safeStorageGet('gf.range.home') ?? 6);
+    const period = [0, 6, 12].includes(saved) ? saved : 6;
+    const picker = '<div class="period220" role="group" aria-label="Periodo del gráfico y las medias">' +
+      [6, 12, 0].map(n => '<button type="button" aria-pressed="' + (period === n) +
+        '" onclick="app.setHomeRange(' + n + ')">' + (n ? n + ' meses' : 'Todo') + '</button>').join('') +
+      '</div>';
+
     let z = this.plan(),
       r = this.months(1, true)[0],
-      h = this.months(6, false).filter((x) => x.used),
+      h = this.months(period, false).filter((x) => x.used),
       next = z.a.sort((a, b) => a.date.localeCompare(b.date));
     let salary = this.planned()
       .filter(
@@ -4978,13 +4994,16 @@ Object.assign(FinanceApp.prototype, {
       );
     }
     return (
-      '<div class="hero"><div><small>Disponible hasta fin de mes</small><h2>' +
+      '<div class="hero overview220"><div class="available220"><small>Disponible hasta fin de mes</small><h2>' +
       amt(z.available) +
       '</h2><p>' +
       (z.available < 0
         ? 'Las reservas y gastos superan el saldo'
         : amt(Math.floor(z.available / z.days)) + ' al día · ' + z.days + ' días, incluido hoy') +
       '</p></div>' +
+      '<div class="cash220"><div><small>' + icon('arrow-down') + ' Ingresos</small><strong>' +
+      amt(r.i) + '</strong></div><div><small>' + icon('arrow-up') + ' Gastos</small><strong>' +
+      amt(r.e) + '</strong></div></div>' +
       '<button class="month212" onclick="app.currentCalendar()" aria-label="Ver calendario de este mes">' +
       icon('calendar-days') +
       '<span>' +
@@ -5005,9 +5024,10 @@ Object.assign(FinanceApp.prototype, {
           : this.work.get('primary') === 'expense'
             ? 'Gastos mensuales'
             : 'Ingresos y gastos',
-        this.chart(this.months(7, true)) +
+        picker + this.chart(this.months(period ? period + 1 : 0, true)) +
+          '<small class="caption220">Medias de meses completos con datos o confirmados, sin incluir el mes en curso.</small>' +
           row(
-            'Gasto medio · ' + h.length + ' meses completos',
+            'Gasto medio · ' + h.length + (h.length === 1 ? ' mes completo' : ' meses completos'),
             h.length ? amt(PeriodReport.summarize(h).expense) : '—',
           ) +
           row('Balance medio', h.length ? money(PeriodReport.summarize(h).balance) : '—'),

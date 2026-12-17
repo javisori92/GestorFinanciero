@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
     p.on('dialog', (d) => d.accept());
     p.setDefaultTimeout(7500);
     await p.route('https://localhost/**', (r) =>
-      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.19.html', contentType: 'text/html' }),
+      r.fulfill({ path: __dirname + '/Gestor_Financiero_2.20.html', contentType: 'text/html' }),
     );
     await p.goto('https://localhost/');
     const day = await p.evaluate(async () => {

@@ -1,6 +1,12 @@
-# Gestor Financiero 2.19
+# Gestor Financiero 2.20
 
 Aplicación de finanzas personales en español. Descarga [index.html](./index.html) y ábrelo en tu navegador. Puedes explorar la demostración con datos ficticios.
+
+## Novedades de la 2.20
+
+En Inicio puedes consultar el disponible junto a los ingresos y gastos registrados del mes. El icono del calendario abre los vencimientos. El selector de 6 meses, 12 meses o Todo actualiza el gráfico y las medias. Se añade el mes en curso al gráfico para comparar su evolución, pero queda fuera de las medias. La selección se guarda en el navegador cuando el almacenamiento está disponible.
+
+En móvil, los controles de líneas, barras, área y medias aparecen debajo del gráfico de Inicio. Puedes seguir personalizando el orden de los bloques.
 
 ## Novedades de la 2.19
 

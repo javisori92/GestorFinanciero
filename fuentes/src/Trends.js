@@ -49,7 +49,7 @@ class Trends {
   static palette() {
     return document.documentElement.classList.contains('dark')
       ? ['#46d8a6', '#ff827a', '#78b2ff', '#cd9bfa']
-      : ['#008566', '#dc5048', '#2165db', '#8451cc'];
+      : ['#007b64', '#cf433c', '#275aca', '#8451cc'];
   }
   static flows(keys, incomes, expenses, balance = false, mask) {
     const series = [
@@ -175,11 +175,11 @@ class Trends {
           fill: mode === 'area' ? 'origin' : false,
           order: 3,
           borderWidth: bars ? 0 : 2.4,
-          borderRadius: 5,
+          borderRadius: 7,
           maxBarThickness: 34,
           pointBackgroundColor: color,
           pointRadius: (c) => (keys[c.dataIndex] === now ? 4 : keys.length > 24 ? 1 : 2.8),
-          pointHoverRadius: 5,
+          pointHoverRadius: 6,
           tension: 0.23,
           cubicInterpolationMode: 'monotone',
         });
